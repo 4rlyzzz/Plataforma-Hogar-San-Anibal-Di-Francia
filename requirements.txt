@@ -1,0 +1,2 @@
+# Las dependencias del backend estan en backend/requirements.txt (asi Docker/Railway las encuentran)
+-r backend/requirements.txt

@@ -1,0 +1,43 @@
+from django.urls import path
+from .dictado import DictadoView, SaludView
+from .movimientos import RegistrarMovimientoView, UnirProductosView
+from .views import (
+    CustomLoginView,
+    RenovarTokenView,
+    MiCuentaView,
+    CambiarClaveView,
+    InventarioListCreateView, 
+    InventarioDetailView, 
+    HistorialListCreateView, 
+    DonadoresListCreateView,
+    ProveedoresListCreateView,
+    CompradoresListCreateView,
+    UsuariosListCreateView,
+    UsuarioDetailView,
+    CambiarUsuarioView,
+    ResidentesListCreateView,
+    ResidenteDetailView, MinimosRoperiaView,
+)
+
+urlpatterns = [
+    path('salud/', SaludView.as_view(), name='salud'),
+    path('dictado/', DictadoView.as_view(), name='dictado'),
+    path('auth/login/', CustomLoginView.as_view(), name='login'),
+    path('auth/refresh/', RenovarTokenView.as_view(), name='token_refresh'),
+    path('auth/yo/', MiCuentaView.as_view(), name='mi-cuenta'),
+    path('auth/clave/', CambiarClaveView.as_view(), name='cambiar-clave'),
+    path('auth/usuario/', CambiarUsuarioView.as_view(), name='cambiar-usuario'),
+    path('inventario/', InventarioListCreateView.as_view(), name='inventario-list-create'),
+    path('inventario/<str:doc_id>/', InventarioDetailView.as_view(), name='inventario-detail'),
+    path('historial/', HistorialListCreateView.as_view(), name='historial-list-create'),
+    path('movimientos/', RegistrarMovimientoView.as_view(), name='registrar-movimiento'),
+    path('productos/unir/', UnirProductosView.as_view(), name='unir-productos'),
+    path('donadores/', DonadoresListCreateView.as_view(), name='donadores-list-create'),
+    path('proveedores/', ProveedoresListCreateView.as_view(), name='proveedores-list-create'),
+    path('compradores/', CompradoresListCreateView.as_view(), name='compradores-list-create'),
+    path('usuarios/', UsuariosListCreateView.as_view(), name='usuarios-list-create'),
+    path('residentes/', ResidentesListCreateView.as_view(), name='residentes-list-create'),
+    path('roperia/minimos/', MinimosRoperiaView.as_view(), name='roperia-minimos'),
+    path('residentes/<str:doc_id>/', ResidenteDetailView.as_view(), name='residente-detail'),
+    path('usuarios/<str:doc_id>/', UsuarioDetailView.as_view(), name='usuario-detail'),
+]
