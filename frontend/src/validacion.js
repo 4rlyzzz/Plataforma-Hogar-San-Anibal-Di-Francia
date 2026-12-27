@@ -384,6 +384,7 @@ export const reglas = {
   doctorOpcional: linea({ max: 60, que: 'el nombre del doctor' }),
   especialidad: linea({ max: 60, que: 'la especialidad' }),
   motivo: linea({ max: 120, que: 'el motivo', opcional: false }),
+  porque: linea({ max: 120, que: 'el motivo' }),
   lugarAtencion: linea({ max: 60, que: 'el lugar' }),
   anio: entrada => {
     const valor = limpiarTexto(entrada);

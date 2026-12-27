@@ -4,7 +4,7 @@ import { getFichasAPI, getNinoClinicoAPI, guardarFichaAPI, guardarRegistroAPI, b
 import { estado, refrescar } from './estado.js';
 import { abrirModal, guardarResidente, falla, Invalido, leer, motivoDelServidor, mostrarToast, permitido, veClinico } from './acciones.js';
 import { numero, reglas } from './validacion.js';
-import { clasesAtencion, clasesEpisodio, clasesHoja, conInternado, estadosCita, estadosEnfermedad, fichaDesdeDoc, listasFicha, minutosDe, registroDesdeDoc, registrosDesdeDocs, sexos, signosVitales, tiposEnfermedad, tiposSangre } from './logica/clinica.js';
+import { clasesAtencion, clasesEpisodio, clasesHoja, conInternado, estadosCita, estadosEnfermedad, fichaDesdeDoc, isoDe, listasFicha, minutosDe, registroDesdeDoc, registrosDesdeDocs, sexos, signosVitales, tiposEnfermedad, tiposSangre } from './logica/clinica.js';
 import { formatoNombre } from './logica/comunes.js';
 import { apellidosPropios, casasSugeridas, ordenResidentes, residenteDesdeDoc } from './logica/roperia.js';
 import { descargarFicha, descargarNinos } from './logica/exportarClinica.js';
@@ -131,7 +131,7 @@ const leerParte = {
       otrasAlergias: tiene ? leer(v, 'otras-alergias', reglas.alergias) : [],
       sinAlergias: v['alergias-estado'] === 'ninguna',
     };
-    if (tiene && !datos.alergias.length && !datos.otrasAlergias.length) falla('Escribe a qué es alérgico.', 'alergias');
+    if (tiene && !datos.alergias.length && !datos.otrasAlergias.length) falla('Escribe la alergia.', 'alergias');
     return datos;
   },
   ...Object.fromEntries(Object.keys(listasFicha).map(clave => [clave, v => ({ [clave]: leerFilas(v, clave) })])),
@@ -143,7 +143,7 @@ function leerFilas(v, clave) {
   const { columnas } = listasFicha[clave];
   return v.filas.split(',').filter(n => columnas.some(([c]) => v[`${n}-${c}`]?.trim())).map(n => {
     const fila = Object.fromEntries(columnas.map(([c, , , tipo]) => [c, leer(v, `${n}-${c}`, tipo === 'fecha' ? reglas.fechaVacuna : reglas.detalle)]));
-    if (!fila.nombre) falla('Falta escribir esto.', `${n}-nombre`);
+    if (!fila.nombre) falla('Completa este campo.', `${n}-nombre`);
     return fila;
   });
 }
@@ -154,8 +154,8 @@ function leerFamiliares(v) {
   for (const n of v.filas.split(',')) {
     const fila = { nombre: leer(v, `${n}-nombre`, reglas.detalle), quien: v[`${n}-quien`] ?? '', detalle: leer(v, `${n}-detalle`, reglas.detalle) };
     if (!fila.quien && !fila.detalle && (!fila.nombre || v[`${n}-fija`])) continue;
-    if (!fila.nombre) falla('Escribe qué tiene.', `${n}-nombre`);
-    if (!fila.quien) falla('Elige quién lo tiene.', `${n}-quien`);
+    if (!fila.nombre) falla('Escribe la enfermedad o problema.', `${n}-nombre`);
+    if (!fila.quien) falla('Elige el familiar.', `${n}-quien`);
     filas.push(fila);
   }
   return filas;
@@ -190,18 +190,27 @@ async function guardarDni(residenteId, { quitar }, archivos) {
 }
 
 // fotos: { dni, referencia }; alSubir: las quita del formulario, para que al reintentar no se suban otra vez
+// dejar en blanco los tres campos es quitar la referencia
+const quitaReferencia = (v, fotos) => ultimaReferencia() && 'especialidad' in v && !fotos.nuevas.length && ['especialidad', 'lugar', 'fecha'].every(c => !v[c]?.trim());
+
 export async function guardarFicha(modal, v, fotos, alSubir) {
   const cambios = leerParte[modal.parte](v);
   if (modal.parte === 'datos') {
     // todo se revisa antes de guardar algo
     const { residenteId } = modal;
-    const referencia = referenciaDeDatos(v, fotos.referencia);
+    const quita = quitaReferencia(v, fotos.referencia);
+    const referencia = quita ? null : referenciaDeDatos(v, fotos.referencia);
     const [delDni, deReferencia] = [await archivosDe(fotos.dni), await archivosDe(fotos.referencia)];
     await corregirNombre(residenteId, v);
     if (cambioFotos(fotos.dni)) {
       await guardarDni(residenteId, fotos.dni, delDni);
       await cargarRegistros();
       alSubir('dni');
+    }
+    if (quita) {
+      const { id, _rev } = ultimaReferencia();
+      await enviar(() => borrarRegistroAPI('referencia', id, _rev));
+      await cargarRegistros();
     }
     if (referencia) {
       const antes = ultimaReferencia();
@@ -216,7 +225,7 @@ export async function guardarFicha(modal, v, fotos, alSubir) {
 
 function leerEnfermedad(v) {
   if (!permitido(v.tipo, ['', ...tiposEnfermedad.map(([t]) => t)])) falla('Elige el tipo de la lista.', 'tipo');
-  if (!permitido(v.estado, ['', ...estadosEnfermedad])) falla('Elige cómo está.', 'estado');
+  if (!permitido(v.estado, ['', ...estadosEnfermedad])) falla('Elige el estado.', 'estado');
   return {
     nombre: leer(v, 'nombre', reglas.enfermedad), tipo: v.tipo, estado: v.estado, desde: leer(v, 'desde', reglas.desde),
     doctor: leer(v, 'doctor', reglas.doctorOpcional), especialidad: leer(v, 'especialidad', reglas.especialidad),
@@ -229,12 +238,12 @@ function leerEnfermedad(v) {
 export async function guardarEnfermedad(modal, v) {
   const datos = leerEnfermedad(v);
   const lista = modal.ficha?.enfermedades ?? [];
-  if (lista.some((e, i) => i !== modal.indice && e.nombre.toLowerCase() === datos.nombre.toLowerCase())) falla('Ya está en su lista: tócala para cambiarla.', 'nombre');
+  if (lista.some((e, i) => i !== modal.indice && e.nombre.toLowerCase() === datos.nombre.toLowerCase())) falla('Ya está registrada. Ábrela desde la lista para editarla.', 'nombre');
   const enfermedades = modal.indice === undefined ? [...lista, datos] : lista.map((e, i) => (i === modal.indice ? datos : e));
   await enviarFicha(modal, { enfermedades }, 'Enfermedad guardada');
 }
 
-export const quitarEnfermedad = modal => enviarFicha(modal, { enfermedades: modal.ficha.enfermedades.filter((e, i) => i !== modal.indice) }, 'Enfermedad quitada');
+export const quitarEnfermedad = modal => enviarFicha(modal, { enfermedades: modal.ficha.enfermedades.filter((e, i) => i !== modal.indice) }, 'Enfermedad eliminada');
 
 async function enviarFicha(modal, cambios, aviso) {
   // con la ficha que se abrio: si otra persona la cambio, el servidor avisa
@@ -272,13 +281,13 @@ function leerRecetas(v, filas) {
 }
 
 function leerClase(v) {
-  if (!permitido(v.clase, clasesAtencion.map(([c]) => c))) falla('Elige qué fue.', 'clase');
+  if (!permitido(v.clase, clasesAtencion.map(([c]) => c))) falla('Elige el tipo de episodio.', 'clase');
   return v.clase;
 }
 
 export function leerVisita(v, filas, fotos, fotosReceta) {
   const clases = v.clases.split(',').filter(Boolean);
-  if (!clases.length) falla('Marca qué fue.', 'motivo');
+  if (!clases.length) falla('Elige el tipo de atención.', 'motivo');
   const esConsulta = clases[0] === 'Consulta';
   const soloAnio = v['solo-anio'] === 'on';
   const datos = {
@@ -301,7 +310,7 @@ export function leerVisita(v, filas, fotos, fotosReceta) {
     indicaciones: leer(v, 'indicaciones', reglas.textoClinico),
     activar: v.activar === 'on',
   };
-  if (datos.salida && datos.salida < datos.fecha) falla('No puede ser antes de que entró.', 'salida');
+  if (datos.salida && datos.salida < datos.fecha) falla('No puede ser anterior al ingreso.', 'salida');
   if (v['proxima-fecha'] || v['proxima-hora']) {
     datos.proxima = {
       fecha: leer(v, 'proxima-fecha', reglas.fechaCita), hora: leer(v, 'proxima-hora', reglas.hora),
@@ -332,7 +341,7 @@ export function leerCambioDosis(v, m) {
   const dosis = leer(v, 'dosis', reglas.dosis);
   const frecuencia = leer(v, 'frecuencia', reglas.frecuencia);
   if (!dosis) falla('Escribe la dosis nueva.', 'dosis');
-  if (dosis === m.dosis && frecuencia === m.frecuencia) falla('Es la misma que ya toma.', 'dosis');
+  if (dosis === m.dosis && frecuencia === m.frecuencia) falla('Es igual a la dosis actual.', 'dosis');
   const fecha = leer(v, 'fecha', reglas.fechaPasada);
   if (fecha < [m.desde, ...(m.cambios ?? []).map(c => c.fecha)].sort().at(-1)) falla('No puede ser antes del cambio anterior.', 'fecha');
   return {
@@ -342,7 +351,7 @@ export function leerCambioDosis(v, m) {
 }
 
 export function leerEpisodio(v) {
-  if (!permitido(v.clase, clasesEpisodio)) falla('Elige qué fue.', 'clase');
+  if (!permitido(v.clase, clasesEpisodio)) falla('Elige el tipo de episodio.', 'clase');
   const minutos = minutosDe(v.minutos);
   if (minutos > 1440) falla('Puede durar hasta 24 horas.', 'minutos');
   return {
@@ -352,6 +361,16 @@ export function leerEpisodio(v) {
   };
 }
 
+// que: 'fecha' (reprogramada) o 'no' (cancelada)
+export function leerNoFue({ residenteId, fecha, hora, clase, doctor, especialidad, motivo }, que, v) {
+  if (!que) falla('Elige el estado de la cita.');
+  const cita = { residenteId, fecha, hora, clase, doctor, especialidad, motivo };
+  if (que === 'no') return { ...cita, estado: 'cancelada', porque: leer(v, 'porque', reglas.motivo) };
+  const nueva = { fecha: leer(v, 'fecha', reglas.fechaCita), hora: leer(v, 'hora', reglas.hora) };
+  if (nueva.fecha < isoDe(new Date())) falla('La fecha debe ser de hoy en adelante.', 'fecha');
+  return { ...cita, ...nueva, estado: 'pendiente' };
+}
+
 export function leerCita(v) {
   if (!v.residente) falla('Elige el niño.', 'residente');
   const estadoCita = v.estado || 'pendiente';
@@ -359,6 +378,7 @@ export function leerCita(v) {
   return {
     residenteId: v.residente, fecha: leer(v, 'fecha', reglas.fechaCita), hora: leer(v, 'hora', reglas.hora), estado: estadoCita, clase: leerClase(v),
     doctor: leer(v, 'doctor', reglas.doctorOpcional), especialidad: leer(v, 'especialidad', reglas.especialidad), motivo: leer(v, 'motivo', reglas.motivo),
+    ...(estadoCita === 'cancelada' && { porque: leer(v, 'porque', reglas.porque) }),
   };
 }
 
@@ -386,7 +406,7 @@ export async function guardarRegistro(tipo, modal, datos) {
 // ---------- hojas antiguas ----------
 // fotos: { nuevas, quitar } de CampoFotos
 export function leerHoja(v, registro, fotos) {
-  if (!permitido(v.clase, [...clasesHoja, 'DNI'])) falla('Elige qué es.', 'clase');
+  if (!permitido(v.clase, [...clasesHoja, 'DNI'])) falla('Elige el tipo de documento.', 'clase');
   if (!fotos.nuevas.length && fotos.quitar.length === (registro?.paginas.length ?? 0)) falla('Elige la foto o el PDF.', 'archivos');
   return { clase: v.clase, anio: v.anio ?? '', detalle: leer(v, 'detalle', reglas.motivoOpcional), fotos };
 }

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cambiosDosis, edadDe, textoEdad, estadoAlergias, estadoVence, fechaCorta, fichaDesdeDoc, filtrarNinos, registrosDesdeDocs, historialSignos, citasPendientes, citaPasada, semanasDelMes, gruposNinos, listasFicha, textoFila, tiposEnfermedad, estadosEnfermedad, tipoDe, resumenEnfermedad, juntarFamiliares, fechaVisita, internado, marcarClase, textoClases, titulosAtencion, duracion, leerCantidad, minutosDe, textoCantidad, textoDuracion, conBarras, isoDeTexto, textoHora, partesHora, horaDe, partirCambio, textoDeIso, porMes, buscarVisitas, filtrarCambios, porHacer, yaLoToma, temaDeHoja, temaDeVisita, haceCuanto } from '../src/logica/clinica.js';
+import { resumenAlergias, cambiosDosis, edadDe, textoEdad, estadoAlergias, estadoVence, fechaCorta, fichaDesdeDoc, filtrarNinos, registrosDesdeDocs, historialSignos, citasPendientes, citaPasada, semanasDelMes, gruposNinos, listasFicha, textoFila, tiposEnfermedad, estadosEnfermedad, tipoDe, resumenEnfermedad, juntarFamiliares, fechaVisita, internado, marcarClase, textoClases, titulosAtencion, duracion, leerCantidad, minutosDe, textoCantidad, textoDuracion, conBarras, isoDeTexto, textoHora, partesHora, horaDe, partirCambio, textoDeIso, porMes, buscarVisitas, filtrarCambios, porHacer, yaLoToma, temaDeHoja, temaDeVisita, haceCuanto } from '../src/logica/clinica.js';
 import { reglas } from '../src/validacion.js';
 import { columnasNinos, filasFicha, filasNinos, nombreArchivoClinico } from '../src/logica/exportarClinica.js';
 
@@ -115,8 +115,8 @@ test('el tipo se sabe por el nombre, y si no queda por confirmar', () => {
   assert.deepEqual(['asma bronquial', 'EPILEPSIA', 'Paralisis cerebral', 'Plasma raro', ''].map(tipoDe), ['Respiratoria', 'Neurológica', 'Neurológica', '', '']);
   // las guardadas antes no tenian tipo; si se dejo por confirmar, se respeta
   assert.deepEqual(fichaDesdeDoc({ enfermedades: [{ nombre: 'Asma' }, { nombre: 'Asma', tipo: '' }] }).enfermedades.map(e => e.tipo), ['Respiratoria', '']);
-  assert.equal(resumenEnfermedad({ estado: 'La tiene ahora', desde: 'Los 3 años' }), 'La tiene ahora · Desde: los 3 años');
-  assert.equal(resumenEnfermedad({ estado: 'Ya se curó', desde: '2021' }), 'Ya se curó · 2021');
+  assert.equal(resumenEnfermedad({ estado: 'Activa', desde: 'Los 3 años' }), 'Activa · Desde: los 3 años');
+  assert.equal(resumenEnfermedad({ estado: 'Resuelta', desde: '2021' }), 'Resuelta · 2021');
   assert.equal(resumenEnfermedad({}), '');
 });
 
@@ -188,7 +188,7 @@ test('una misma ida puede ser emergencia, operacion y hospitalizacion', () => {
   assert.deepEqual(clases, ['Emergencia']);
   clases = marcarClase(clases, 'Hospitalización');
   assert.equal(textoClases(clases), 'Emergencia y hospitalización');
-  assert.equal(titulosAtencion(marcarClase(clases, 'Operación'))[1], 'DE QUÉ LO OPERARON');
+  assert.equal(titulosAtencion(marcarClase(clases, 'Operación'))[1], 'OPERACIÓN REALIZADA');
   assert.deepEqual(marcarClase(clases, 'Emergencia'), ['Hospitalización']);
   assert.deepEqual(marcarClase(clases, 'Consulta'), ['Consulta']);
   assert.equal(internado({ clases }), true);
@@ -197,7 +197,7 @@ test('una misma ida puede ser emergencia, operacion y hospitalizacion', () => {
 
 test('excel: datos generales, sangre, diagnosticos y la medicacion que toma ahora', () => {
   const r = { nombre: 'Mateo', apellidos: 'Quispe', casa: 'Angelitos' };
-  const ficha = { sangre: 'O+', alergias: ['Penicilina'], otrasAlergias: [], enfermedades: [{ nombre: 'Epilepsia', estado: 'La tiene ahora' }, { nombre: 'Varicela', estado: 'Ya se curó' }] };
+  const ficha = { sangre: 'O+', alergias: ['Penicilina'], otrasAlergias: [], enfermedades: [{ nombre: 'Epilepsia', estado: 'Activa' }, { nombre: 'Varicela', estado: 'Resuelta' }] };
   const medicamentos = [{ nombre: 'Clonazepam', dosis: '1/4', frecuencia: 'Noche', desde: '2026-12-16' }, { nombre: 'Fenobarbital', desde: '2025-01-01', hasta: '2026-01-01' }];
   const filas = filasFicha(r, ficha, medicamentos, hoy);
   const escrito = JSON.stringify(filas);
@@ -205,9 +205,9 @@ test('excel: datos generales, sangre, diagnosticos y la medicacion que toma ahor
   assert.ok(!escrito.includes('Fenobarbital'));
   assert.ok(filas.every(f => f.length === 0 || f.length === 4));
   const deLista = nombre => columnasNinos.find(c => c.titulo === nombre).cell({ r, ficha, medicamentos }).value;
-  assert.equal(deLista('Los que tiene'), 'Epilepsia');
+  assert.equal(deLista('Actuales'), 'Epilepsia');
   assert.equal(deLista('Medicamento, dosis y cada cuánto'), 'Clonazepam: 1/4 · Noche');
-  assert.equal(columnasNinos[7].cell({ r, ficha: undefined, medicamentos: [] }).value, 'Falta preguntar');
+  assert.equal(columnasNinos[7].cell({ r, ficha: undefined, medicamentos: [] }).value, 'Sin registrar');
   const lista = filasNinos([{ r, ficha, medicamentos }], hoy);
   assert.equal(lista[1][0].value, '1 niño al 22 dic 2026');
   assert.ok(lista.slice(3).every(f => f.length === columnasNinos.length));
@@ -248,6 +248,11 @@ test('las hojas antiguas van por año y las que no tienen año al final', () => 
 test('hace cuanto dieron la hoja de referencia', () => {
   const hoy = new Date(2026, 11, 23);
   assert.deepEqual(['2026-12-23', '2026-12-22', '2026-12-12', '2026-09-20', '2023-12-01'].map(f => haceCuanto(f, hoy)), ['hoy', 'hace 1 día', 'hace 11 días', 'hace 3 meses', 'hace 3 años']);
+});
+
+test('en la lista salen las alergias a medicamentos y cuantas mas tiene', () => {
+  const ver = (alergias, otrasAlergias) => resumenAlergias({ alergias, otrasAlergias });
+  assert.deepEqual([ver(['A', 'B', 'C'], ['x', 'y', 'z']), ver(['A'], []), ver([], ['x', 'y']), ver([], ['x', 'y', 'z', 'w'])], ['A, B, C y 3 más', 'A', 'x, y', 'x, y y 2 más']);
 });
 
 test('la foto del DNI no sale entre las hojas antiguas', () => {

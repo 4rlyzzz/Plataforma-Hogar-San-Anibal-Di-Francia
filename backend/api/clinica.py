@@ -44,7 +44,7 @@ LARGOS = ('cuidados', 'queHacer', 'detalle')
 # sin tipo: está por confirmar
 TIPOS_ENFERMEDAD = ('Neurológica', 'Respiratoria', 'Cardíaca', 'Digestiva', 'Infecciosa', 'Desarrollo y conducta', 'Genética',
                     'Huesos y músculos', 'Sangre y hormonas', 'Piel', 'Vista y oído', 'Otra')
-ESTADOS_ENFERMEDAD = ('La tiene ahora', 'Controlada', 'En estudio', 'Ya se curó')
+ESTADOS_ENFERMEDAD = ('Activa', 'Controlada', 'En estudio', 'Resuelta')
 # signo: (nombre, minimo, maximo)
 SIGNOS = {
     'talla': ('La talla', 30, 230), 'peso': ('El peso', 1, 300), 'temperatura': ('La temperatura', 30, 45),
@@ -256,8 +256,9 @@ CAMPOS = {
     'certificado': 'Certificado de discapacidad', 'conadis': 'Carnet CONADIS',
     'fecha': 'Fecha', 'hora': 'Hora', 'doctor': 'Doctor/a', 'especialidad': 'Especialidad', 'motivo': 'Motivo', 'signos': 'Signos vitales', 'examen': 'Examen',
     'medicamentos': 'Medicamentos recetados', 'estudios': 'Estudios', 'indicaciones': 'Indicaciones', 'nombre': 'Nombre', 'dosis': 'Dosis',
-    'frecuencia': 'Cada cuánto', 'desde': 'Desde', 'hasta': 'Lo dejó el', 'nota': 'Nota', 'clase': 'Qué fue', 'clases': 'Qué fue', 'minutos': 'Duración (minutos)',
-    'anio': 'Año', 'detalle': 'Detalle', 'lugar': 'Lugar', 'acompanante': 'Quién lo llevó', 'salida': 'Salió del hospital', 'testigo': 'Quién lo vio', 'descripcion': 'Qué pasó', 'accion': 'Qué se hizo', 'estado': 'Estado',
+    'frecuencia': 'Cada cuánto', 'desde': 'Fecha de inicio', 'hasta': 'Fecha de fin', 'nota': 'Nota', 'clase': 'Tipo', 'clases': 'Tipo de atención', 'minutos': 'Duración (minutos)',
+    'anio': 'Año', 'detalle': 'Detalle', 'lugar': 'Lugar', 'acompanante': 'Acompañante', 'salida': 'Fecha de alta', 'testigo': 'Testigo', 'descripcion': 'Descripción', 'accion': 'Atención brindada', 'estado': 'Estado',
+    'porque': 'Motivo de cancelación',
 }
 
 
@@ -265,7 +266,7 @@ CAMPOS = {
 NOMBRE_LISTA = {'enfermedades': ('Enfermedad', 'Enfermedades'), 'terapias': ('Terapia', 'Terapias'), 'vacunas': ('Vacuna', 'Vacunas'),
                 'familiares': ('Antecedente familiar', 'Antecedentes familiares')}
 CAMPOS_FILA = {
-    'nombre': 'Nombre', 'tipo': 'Tipo', 'estado': 'Cómo está', 'desde': 'Desde cuándo', 'doctor': 'Doctor/a', 'especialidad': 'Especialidad',
+    'nombre': 'Nombre', 'tipo': 'Tipo', 'estado': 'Estado', 'desde': 'Fecha de inicio', 'doctor': 'Doctor/a', 'especialidad': 'Especialidad',
     'lugar': 'Hospital o clínica', 'control': 'Cada cuánto va a control', 'cuidados': 'Cuidados', 'queHacer': 'Qué hacer si se pone mal',
     'detalle': 'Detalles', 'frecuencia': 'Cada cuánto', 'dosis': 'Dosis', 'fecha': 'Fecha', 'quien': 'Quién',
 }
@@ -441,16 +442,16 @@ def _visita_desde(d):
     solo_anio = d.get('soloAnio') is True
     if solo_anio:
         fecha = f'{fecha[:4]}-01-01'
-    salida = _fecha(d.get('salida'), 'La fecha de salida') if 'Hospitalización' in clases and not solo_anio else ''
+    salida = _fecha(d.get('salida'), 'La fecha de alta') if 'Hospitalización' in clases and not solo_anio else ''
     if salida and not fecha <= salida <= _hoy().isoformat():
-        raise DatoInvalido('La salida no puede ser antes de que entró ni una fecha futura')
+        raise DatoInvalido('La fecha de alta no puede ser anterior al ingreso ni una fecha futura')
     return {
         'clases': clases,
         'fecha': fecha,
         'soloAnio': solo_anio,
         'salida': salida,
         'lugar': _linea(d.get('lugar'), 60, 'El lugar'),
-        'acompanante': _linea(d.get('acompanante'), 60, 'Quién lo llevó'),
+        'acompanante': _linea(d.get('acompanante'), 60, 'El acompañante'),
         'hora': '' if solo_anio else _hora(d.get('hora')),
         # en una emergencia, una operación o algo de hace años puede no saberse
         'doctor': _linea(d.get('doctor'), 60, 'El nombre del doctor', obligatorio=clases == ['Consulta'] and not solo_anio),
@@ -482,9 +483,9 @@ def _episodio_desde(d):
         'fecha': _fecha_dicha(d.get('fecha'), 'La fecha'), 'hora': _hora(d.get('hora')), 'clase': d['clase'],
         # con dos decimales: puede durar segundos
         'minutos': _numero(d.get('minutos'), 'La duración', 0, 1440, 2),
-        'testigo': _linea(d.get('testigo'), 60, 'Quién lo vio'),
+        'testigo': _linea(d.get('testigo'), 60, 'El testigo'),
         'descripcion': _texto(d.get('descripcion'), LARGO_TEXTO, 'La descripción'),
-        'accion': _texto(d.get('accion'), LARGO_TEXTO, 'Lo que se hizo'),
+        'accion': _texto(d.get('accion'), LARGO_TEXTO, 'La atención brindada'),
     }
 
 
@@ -497,6 +498,8 @@ def _cita_desde(d):
         'doctor': _linea(d.get('doctor'), 60, 'El nombre del doctor'),
         'especialidad': _linea(d.get('especialidad'), 60, 'La especialidad'),
         'motivo': _linea(d.get('motivo'), 120, 'El motivo', obligatorio=True),
+        # por qué no fue: solo si se canceló
+        'porque': _linea(d.get('porque'), 120, 'El motivo') if estado == 'cancelada' else '',
     }
 
 
@@ -579,7 +582,7 @@ def _cambiar_dosis(antes, despues, d, quien):
     if not isinstance(d, dict):
         raise DatoInvalido('Datos no válidos')
     if antes.get('hasta'):
-        raise DatoInvalido('Ya no toma este medicamento')
+        raise DatoInvalido('El medicamento no está activo')
     fecha = _fecha_dicha(d.get('fecha'), 'La fecha del cambio')
     # la del último cambio, o desde cuándo lo toma
     ultima = max([antes['desde'], *(c['fecha'] for c in antes.get('cambios') or [])])

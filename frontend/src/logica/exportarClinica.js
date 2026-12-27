@@ -9,7 +9,7 @@ const activos = medicamentos => medicamentos.filter(m => !m.hasta).sort((a, b) =
 // sin preguntar no es lo mismo que no tener
 const alergiasDe = (ficha, lista) => {
   if (lista?.length) return lista.join(', ');
-  return { tiene: 'Ninguna anotada', ninguna: 'No tiene', falta: 'Falta preguntar' }[estadoAlergias(ficha)];
+  return { tiene: 'Ninguna anotada', ninguna: 'Ninguna conocida', falta: 'Sin registrar' }[estadoAlergias(ficha)];
 };
 const documento = d => [d?.numero, d?.vence && `vence ${fechaCorta(d.vence)}`].filter(Boolean).join(' · ');
 
@@ -68,13 +68,13 @@ export function filasFicha(r, ficha, medicamentos, hoy = new Date()) {
     [],
     titulo('Diagnósticos'),
     ...(enfermedades.length
-      ? [cabecera(['Diagnóstico', 'Tipo', 'Cómo está', 'Doctor/a']), ...enfermedades.map(e => fila([e.nombre, e.tipo || 'Por confirmar', e.estado || '', [e.doctor, e.especialidad].filter(Boolean).join(' · ')]))]
+      ? [cabecera(['Diagnóstico', 'Tipo', 'Estado', 'Doctor/a']), ...enfermedades.map(e => fila([e.nombre, e.tipo || 'Por confirmar', e.estado || '', [e.doctor, e.especialidad].filter(Boolean).join(' · ')]))]
       : [nada('Sin registrar')]),
     [],
     titulo('Medicación que recibe'),
     ...(toma.length
       ? [cabecera(['Medicamento', 'Dosis', 'Cada cuánto', 'Desde']), ...toma.map(m => fila([m.nombre, m.dosis || '', m.frecuencia || '', fecha(m.desde)]))]
-      : [nada('No toma medicamentos')]),
+      : [nada('Sin medicamentos activos')]),
   ];
 }
 
@@ -96,7 +96,7 @@ export const columnasNinos = [
   { grupo: 'Alergias', titulo: 'A medicamentos', width: 19, cell: x => texto(alergiasDe(x.ficha, x.ficha?.alergias)) },
   { titulo: 'Otras alergias', width: 17, cell: x => texto(alergiasDe(x.ficha, x.ficha?.otrasAlergias)) },
   // lo que ya se curo no va aqui; sale en el Excel de cada niño
-  { grupo: 'Diagnósticos', titulo: 'Los que tiene', width: 32, cell: x => texto((x.ficha?.enfermedades ?? []).filter(e => e.estado !== 'Ya se curó').map(e => e.nombre).join(', ')) },
+  { grupo: 'Diagnósticos', titulo: 'Actuales', width: 32, cell: x => texto((x.ficha?.enfermedades ?? []).filter(e => e.estado !== 'Resuelta').map(e => e.nombre).join(', ')) },
   { grupo: 'Medicación que recibe', titulo: 'Medicamento, dosis y cada cuánto', width: 46, cell: x => texto(activos(x.medicamentos).map(m => [m.nombre, textoReceta(m)].filter(Boolean).join(': ')).join('\n')) },
   { grupo: 'Documentos', titulo: 'Certificado de discapacidad', width: 17, cell: x => texto(documento(x.ficha?.certificado)) },
   { titulo: 'Carnet CONADIS', width: 17, cell: x => texto(documento(x.ficha?.conadis)) },

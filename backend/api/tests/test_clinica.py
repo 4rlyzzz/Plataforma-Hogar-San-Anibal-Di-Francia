@@ -52,7 +52,7 @@ class FichaTests(PruebaAPI):
         self.assertEqual(self.guardar().status_code, 401)
 
     def test_areas_que_ven_el_historial(self):
-        for n, (area, ve) in enumerate((('Dirección', True), ('Asistencia social', True), ('Medicina', True), ('Cocina', False), ('', False))):
+        for n, (area, ve) in enumerate((('Dirección', True), ('Asistenta social', True), ('Asistente social', True), ('Asistencia social', True), ('Medicina', True), ('Cocina', False), ('', False))):
             cuenta = self.crear_usuario(f'cuenta{n}', 'Usuario', area=area)
             self.entrar_como(cuenta)
             for ruta in ('fichas', 'citas', 'medicamentos', 'cambios', f"ninos/{self.nino['_id']}"):
@@ -266,8 +266,8 @@ class RegistrosTests(PruebaAPI):
         # solo cambió el orden: no se anota
         self.assertEqual(guardar(manchas, asma), [])
         self.assertEqual(guardar(asma), [('borró', 'Enfermedad: Manchas en la piel', [])])
-        self.assertEqual(guardar({**asma, 'estado': 'Ya se curó'}), [('cambió', 'Enfermedad: Asma', [{'campo': 'Cómo está', 'antes': 'Controlada', 'ahora': 'Ya se curó'}])])
-        self.assertEqual(guardar({'nombre': 'Bronquitis', 'estado': 'Ya se curó'}), [('cambió', 'Enfermedad: Bronquitis', [{'campo': 'Nombre', 'antes': 'Asma', 'ahora': 'Bronquitis'}])])
+        self.assertEqual(guardar({**asma, 'estado': 'Resuelta'}), [('cambió', 'Enfermedad: Asma', [{'campo': 'Estado', 'antes': 'Controlada', 'ahora': 'Resuelta'}])])
+        self.assertEqual(guardar({'nombre': 'Bronquitis', 'estado': 'Resuelta'}), [('cambió', 'Enfermedad: Bronquitis', [{'campo': 'Nombre', 'antes': 'Asma', 'ahora': 'Bronquitis'}])])
         # dos dosis de la misma vacuna: se borra solo una
         dosis = [{'nombre': 'Hepatitis B', 'dosis': d} for d in ('1.ª dosis', '2.ª dosis')]
         guardar(vacunas=dosis)
@@ -296,6 +296,9 @@ class RegistrosTests(PruebaAPI):
         self.assertEqual(self.client.get('/api/clinica/cambios/').data[0]['que'], 'Emergencia, Operación, Hospitalización: Apendicitis')
         self.assertEqual(self.visita().data['clases'], ['Consulta'])
         self.assertEqual(self.crear('cita', clase='Operación', motivo='Cadera').data['clase'], 'Operación')
+        # el por qué no fue solo queda en las canceladas
+        self.assertEqual(self.crear('cita', motivo='Control', estado='cancelada', porque='Estaba enfermo').data['porque'], 'Estaba enfermo')
+        self.assertEqual(self.crear('cita', motivo='Control', porque='Estaba enfermo').data['porque'], '')
         for mal in ({'clases': ['Otra']}, {'clases': 'Consulta'}, {'clases': ['Consulta', 'Operación']}, {'doctor': ''},
                     {'clases': ['Hospitalización'], 'salida': '2000-01-01'}, {'clases': ['Hospitalización'], 'salida': '2099-01-01'}):
             self.assertEqual(self.visita(**mal).status_code, 400, mal)
@@ -303,7 +306,7 @@ class RegistrosTests(PruebaAPI):
     def test_despues_se_queda_internado(self):
         v = self.visita(clases=['Emergencia'], motivo='Fiebre').data
         self.assertEqual(self.cambiar(v, 'visita', clases=['Emergencia', 'Hospitalización']).status_code, 200)
-        self.assertEqual(self.client.get('/api/clinica/cambios/').data[0]['cambios'], [{'campo': 'Qué fue', 'antes': 'Emergencia', 'ahora': 'Emergencia, Hospitalización'}])
+        self.assertEqual(self.client.get('/api/clinica/cambios/').data[0]['cambios'], [{'campo': 'Tipo de atención', 'antes': 'Emergencia', 'ahora': 'Emergencia, Hospitalización'}])
 
 
 JPG = b'\xff\xd8\xff\xe0' + b'foto' * 50

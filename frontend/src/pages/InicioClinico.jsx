@@ -30,11 +30,11 @@ function verAgenda() {
 // como se ve cada pendiente: [icono, color, titulo, detalle, boton, al tocarlo]
 const verGrupo = (t, Icono, color, titulo) => [Icono, color, `${t.ninos.length} ${t.ninos.length === 1 ? 'niño' : 'niños'} ${titulo}`, t.ninos.map(r => r.nombre.split(' ')[0]).join(', '), 'Ver', () => verNinos(t.tipo)];
 const pendiente = {
-  cita: ({ cita, r }) => [IconoAgenda, 'azul', nombre(r), `Falta registrar su cita del ${[diaMes(cita.fecha), cita.motivo].join(' · ')}`, 'Registrar',
+  cita: ({ cita, r }) => [IconoAgenda, 'azul', nombre(r), `Cita por confirmar del ${[diaMes(cita.fecha), cita.motivo].join(' · ')}`, 'Registrar',
     () => abrirClinico('visita', { residenteId: r.id, cita, citaId: cita.id })],
   documento: ({ r, cual, vence, vencido }) => [IconoReloj, vencido ? 'rojo' : 'naranja', nombre(r),
     `${cual === 'conadis' ? 'Carnet CONADIS' : 'Certificado de discapacidad'} · ${vencido ? 'venció' : 'vence'} el ${fechaCorta(vence)}`, 'Actualizar', () => abrirClinico('ficha', { residenteId: r.id, parte: 'datos', ficha: fichaDe(r.id) })],
-  preguntar: t => verGrupo(t, IconoAlerta, 'amarillo', 'sin preguntar alergias'),
+  preguntar: t => verGrupo(t, IconoAlerta, 'amarillo', 'con alergias sin registrar'),
   sinFicha: t => verGrupo(t, IconoClinica, 'morado', 'sin ficha'),
 };
 
@@ -44,14 +44,14 @@ function PorHacer({ estado }) {
   const { visibles, pagina, paginas } = paginar(lista, cual, porPagina);
   return (
     <section className="panel">
-      <TituloSeccion codigo="PH" color="naranja" titulo="Por hacer" detalle="">
+      <TituloSeccion codigo="PE" color="naranja" titulo="Pendientes" detalle="">
         {paginas > 1 ? (
           <span className="paginacion-flechas">
             <button type="button" className="paginacion-flecha" aria-label="Anteriores" disabled={pagina === 1} onClick={() => setCual(pagina - 1)}>‹</button>
             <small>{pagina} de {paginas}</small>
             <button type="button" className="paginacion-flecha" aria-label="Siguientes" disabled={pagina === paginas} onClick={() => setCual(pagina + 1)}>›</button>
           </span>
-        ) : lista.length > 0 && <small>{lista.length} {lista.length === 1 ? 'pendiente' : 'pendientes'}</small>}
+        ) : lista.length > 0 && <small>{lista.length} en total</small>}
       </TituloSeccion>
       {visibles.map(t => {
         const [Icono, color, titulo, detalle, boton, abrir] = pendiente[t.tipo](t);
@@ -63,7 +63,7 @@ function PorHacer({ estado }) {
           </div>
         );
       })}
-      {!lista.length && <div className="vacio">Todo al día, no hay nada pendiente</div>}
+      {!lista.length && <div className="vacio">Sin pendientes</div>}
     </section>
   );
 }
@@ -81,7 +81,7 @@ function ProximasCitas({ estado }) {
           <span><b>{nombre(ninos.get(c.residenteId))}</b><small>{[c.motivo, c.especialidad].filter(Boolean).join(' · ')}</small></span>
         </button>
       ))}
-      {!citas.length && <div className="vacio">{estado.citas ? 'No hay citas pendientes' : 'Las citas todavía no cargaron'}</div>}
+      {!citas.length && <div className="vacio">{estado.citas ? 'No hay citas pendientes' : 'No se pudieron cargar las citas'}</div>}
     </section>
   );
 }
@@ -98,7 +98,7 @@ function Recuadros({ estado }) {
       <Recuadro {...comun} color="verde" Icono={IconoDonadores} numero={residentes.length} titulo="Niños" detalle="en el hogar" alTocar={() => verNinos(null)} />
       <Recuadro {...comun} color="azul" Icono={IconoAgenda} numero={citas ? grupos.citas.length : '—'} titulo="Con cita" detalle="en 7 días" alTocar={abrir('citas')} />
       <Recuadro {...comun} color="naranja" Icono={IconoReloj} numero={grupos.documentos.length} titulo={<>Documentos<span className="texto-largo"> por renovar</span></>} detalle={vencidos ? `${vencidos} ${vencidos === 1 ? 'vencido' : 'vencidos'}` : 'ninguno vencido'} alTocar={abrir('documentos')} />
-      <Recuadro {...comun} color="morado" Icono={IconoClinica} numero={grupos.sinFicha.length} titulo="Fichas por llenar" detalle={`de ${residentes.length}`} alTocar={abrir('sinFicha')} />
+      <Recuadro {...comun} color="morado" Icono={IconoClinica} numero={grupos.sinFicha.length} titulo="Fichas pendientes" detalle={`de ${residentes.length}`} alTocar={abrir('sinFicha')} />
     </div>
   );
 }
@@ -106,7 +106,7 @@ function Recuadros({ estado }) {
 export function InicioClinico() {
   const estado = useEstado();
   useAlDia();
-  if (!estado.fichas) return <div className="vacio">Las fichas todavía no cargaron. <button type="button" className="link" onClick={() => cargarDatosDesdeDB()}>Volver a cargar</button></div>;
+  if (!estado.fichas) return <div className="vacio">No se pudieron cargar las fichas. <button type="button" className="link" onClick={() => cargarDatosDesdeDB()}>Volver a cargar</button></div>;
   return (
     <>
       <Recuadros estado={estado} />

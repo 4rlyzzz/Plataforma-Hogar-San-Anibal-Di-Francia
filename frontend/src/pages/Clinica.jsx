@@ -4,7 +4,7 @@ import { useEstado } from '../estado.js';
 import { cambiar, cargarDatosDesdeDB } from '../acciones.js';
 import { abrirClinico, cargarRegistros, descargarExcelFicha, descargarExcelNinos, fichaDe, useAlDia, verFicha } from '../accionesClinica.js';
 import {
-  citasPendientes, estadoAlergias, estadoVence, fechaCorta, filtrarNinos, gruposNinos, haceCuanto, historialSignos, isoDe, listasFicha, textoEdad, textoHora, todasLasAlergias,
+  citasPendientes, estadoAlergias, estadoVence, fechaCorta, filtrarNinos, gruposNinos, haceCuanto, historialSignos, isoDe, listasFicha, resumenAlergias, textoEdad, textoHora, todasLasAlergias,
 } from '../logica/clinica.js';
 import { iniciales } from '../logica/comunes.js';
 import { nombreCompleto, nombreCorto } from '../logica/roperia.js';
@@ -24,13 +24,13 @@ function Alergias({ ficha }) {
   const cual = estadoAlergias(ficha);
   const todas = todasLasAlergias(ficha);
   // en el celular no entran los nombres
-  if (cual === 'tiene') return <span className="pastilla rojo"><span className="en-ancho">{todas.join(', ')}</span><span className="en-celular">{todas.length === 1 ? '1 alergia' : `${todas.length} alergias`}</span></span>;
-  return cual === 'ninguna' ? <span className="pastilla verde">Sin alergias</span> : <span className="pastilla naranja">Falta preguntar<span className="en-celular"> alergias</span></span>;
+  if (cual === 'tiene') return <span className="pastilla rojo" title={todas.join(', ')}><span className="en-ancho">{resumenAlergias(ficha)}</span><span className="en-celular">{todas.length === 1 ? '1 alergia' : `${todas.length} alergias`}</span></span>;
+  return cual === 'ninguna' ? <span className="pastilla verde">Sin alergias</span> : <span className="pastilla naranja">Sin registrar<span className="en-celular"> alergias</span></span>;
 }
 
 // las dos primeras y cuantas mas tiene
 function queTiene(ficha) {
-  const nombres = (ficha?.enfermedades ?? []).filter(e => e.estado !== 'Ya se curó').map(e => e.nombre);
+  const nombres = (ficha?.enfermedades ?? []).filter(e => e.estado !== 'Resuelta').map(e => e.nombre);
   return nombres.length > 3 ? `${nombres.slice(0, 2).join(', ')} y ${nombres.length - 2} más` : nombres.join(', ');
 }
 
@@ -92,7 +92,7 @@ function Lista({ estado }) {
             </button>
           );
         })}
-        {lista.length === 0 && <div className="vacio">{estado.residentes.length ? 'Nadie con esos filtros' : 'Todavía no hay niños: agrega el primero con "+ Agregar niño"'}</div>}
+        {lista.length === 0 && <div className="vacio">{estado.residentes.length ? 'Sin resultados' : 'No hay niños registrados. Agrega el primero con "+ Agregar niño".'}</div>}
         <Paginacion control={pagina.control} nombre="niños" />
       </div>
     </>
@@ -125,7 +125,7 @@ function Barra({ r, ficha }) {
       <Avatar r={r} />
       <div className="expediente-nombre"><h1><span className="en-ancho">{nombreCompleto(r)}</span><span className="en-celular">{nombreCorto(r.nombre, r.apellidos)}</span></h1><small>{[r.casa, textoEdad(ficha?.nacimiento)].filter(Boolean).join(' · ')}</small></div>
       <span className={`expediente-alergias ${{ tiene: 'rojo', ninguna: 'verde', falta: 'naranja' }[cual]}`}>
-        {cual === 'tiene' ? <><b>ALERGIAS</b> {todasLasAlergias(ficha).join(' · ')}</> : cual === 'ninguna' ? 'Sin alergias conocidas' : 'Alergias: falta preguntar'}
+        {cual === 'tiene' ? <><b>ALERGIAS</b> {todasLasAlergias(ficha).join(' · ')}</> : cual === 'ninguna' ? 'Sin alergias conocidas' : 'Alergias sin registrar'}
       </span>
       <NuevaAtencion r={r} />
     </div>
@@ -163,8 +163,10 @@ function Documento({ titulo, doc }) {
 
 function Perfil({ r, ficha, editar, registros }) {
   const { fotosDni = [], referencias = [] } = registros ?? {};
-  const verDni = () => (fotosDni.length ? abrirClinico('ver-hoja', { registro: fotosDni[0] }) : abrirClinico('hoja', { residenteId: r.id, dni: true }));
-  const agregarReferencia = <button type="button" className="link foto-dni" data-accion="agregar-referencia" onClick={() => abrirClinico('referencia', { residenteId: r.id })}>+ Agregar</button>;
+  const verDni = () => (fotosDni.length ? abrirClinico('ver-hoja', { registro: fotosDni[0] }) : editar('datos', 'fotos-dni'));
+  // la ultima referencia se llena en sus datos, no en otra ventana
+  const editarReferencia = () => editar('datos', 'lugar');
+  const agregarReferencia = <button type="button" className="link foto-dni" data-accion="agregar-referencia" onClick={editarReferencia}>{referencias.length ? 'Actualizar' : '+ Agregar'}</button>;
   return (
     <Cuadro titulo="Datos personales" accion="editar-datos" alTocar={() => editar('datos')}>
       <div className="perfil-nino">
@@ -173,7 +175,7 @@ function Perfil({ r, ficha, editar, registros }) {
       </div>
       <dl className="ficha-datos">
         <div><dt>Grupo</dt><dd>{r.casa}</dd></div>
-        <div className="solo-celular"><dt>Alergias</dt><dd className={`alergias-${estadoAlergias(ficha)}`}>{{ tiene: todasLasAlergias(ficha).join(', '), ninguna: 'No tiene', falta: 'Falta preguntar' }[estadoAlergias(ficha)]}</dd></div>
+        <div className="solo-celular"><dt>Alergias</dt><dd className={`alergias-${estadoAlergias(ficha)}`}>{{ tiene: todasLasAlergias(ficha).join(', '), ninguna: 'Ninguna conocida', falta: 'Sin registrar' }[estadoAlergias(ficha)]}</dd></div>
         <div><dt>Sexo</dt><dd>{ficha?.sexo || <SinDato />}</dd></div>
         <div><dt>DNI</dt><dd>{ficha?.dni || <SinDato />}{registros && <button type="button" className="link foto-dni" data-accion="foto-dni" onClick={verDni}>{fotosDni.length ? 'Ver foto' : '+ Foto'}</button>}</dd></div>
         <div><dt>Sangre</dt><dd>{ficha?.sangre || <SinDato />}</dd></div>
@@ -185,7 +187,7 @@ function Perfil({ r, ficha, editar, registros }) {
             <dd>
               {referencias.slice(0, 2).map((x, i) => (
                 <div key={x.id} className="referencia">
-                  <button type="button" className="dato-boton" data-accion="editar-referencia" title="Ver o cambiar" onClick={() => abrirClinico('referencia', { registro: x })}>{x.especialidad}</button>
+                  <button type="button" className="dato-boton" data-accion="editar-referencia" title="Ver o cambiar" onClick={i === 0 ? editarReferencia : () => abrirClinico('referencia', { registro: x })}>{x.especialidad}</button>
                   {i === 0 && agregarReferencia}
                   <small>{x.lugar}</small>
                   <small>{fechaCorta(x.fecha)} · {haceCuanto(x.fecha)}</small>
@@ -221,7 +223,7 @@ function Signos({ registros, residenteId }) {
         );
       })}
       {registros.signos.length > 0 && (
-        <button type="button" className="link cuadro-pie" data-accion="corregir-signos" onClick={() => abrirClinico('signos', { registro: registros.signos[0] })}>Corregir la última toma</button>
+        <button type="button" className="link cuadro-pie" data-accion="corregir-signos" onClick={() => abrirClinico('signos', { registro: registros.signos[0] })}>Editar último registro</button>
       )}
     </Cuadro>
   );
@@ -256,7 +258,7 @@ function ParteLista({ clave, ficha, editar }) {
 
 function CuadroAlergias({ ficha }) {
   const cual = estadoAlergias(ficha);
-  if (cual !== 'tiene') return <p className={`caja-alergias ${cual === 'ninguna' ? 'verde' : 'naranja'}`}>{cual === 'ninguna' ? 'No tiene alergias conocidas' : 'Falta preguntar si tiene alergias'}</p>;
+  if (cual !== 'tiene') return <p className={`caja-alergias ${cual === 'ninguna' ? 'verde' : 'naranja'}`}>{cual === 'ninguna' ? 'Sin alergias conocidas' : 'Alergias sin registrar'}</p>;
   return (
     <div className="caja-alergias rojo">
       {[['A medicamentos', ficha.alergias], ['Otras alergias', ficha.otrasAlergias]].map(([titulo, lista]) => lista.length > 0 && <div key={titulo}><b>{titulo}</b><ul>{lista.map(a => <li key={a}>{a}</li>)}</ul></div>)}
@@ -295,7 +297,7 @@ function Medicamentos({ medicamentos, residenteId }) {
   return (
     <Cuadro titulo="Medicamentos activos" accion="agregar-medicamento" textoAccion="+ Agregar" alTocar={() => abrirClinico('medicamento', { residenteId })}>
       {activos.slice(0, 3).map(m => <FilaMedicamento key={m.id} m={m} />)}
-      {!activos.length && <p><SinDato>No toma medicamentos</SinDato></p>}
+      {!activos.length && <p><SinDato>Sin medicamentos activos</SinDato></p>}
       {(activos.length > 3 || antes > 0) && <button type="button" className="link cuadro-pie" data-accion="todos-medicamentos" onClick={() => abrirClinico('lista-clinica', { lista: 'medicamentos', residenteId })}>{activos.length > 3 ? `Ver los ${medicamentos.length}` : `Ver anteriores (${antes})`}</button>}
     </Cuadro>
   );
@@ -328,10 +330,10 @@ function Consultas({ visitas, citas, residenteId }) {
         </button>
       ))}
       {proximas.length > 1 && <button type="button" className="link cuadro-pie" data-accion="ver-citas" onClick={() => setVerCitas(!verCitas)}>{verCitas ? 'Ver solo la próxima' : `Ver las ${proximas.length} citas`}</button>}
-      {!proximas.length && <p className="sin-citas"><IconoAgenda /> {citas ? 'No tiene citas agendadas.' : 'Las citas no cargaron.'}</p>}
+      {!proximas.length && <p className="sin-citas"><IconoAgenda /> {citas ? 'Sin citas agendadas.' : 'No se pudieron cargar las citas.'}</p>}
       <h3 className="cuadro-subtitulo">Últimas atenciones</h3>
       {visitas.slice(0, 3).map(v => <TarjetaConsulta key={v.id} v={v} corta />)}
-      {!visitas.length && <p><SinDato>Todavía no hay atenciones</SinDato></p>}
+      {!visitas.length && <p><SinDato>Sin atenciones registradas</SinDato></p>}
       {visitas.length > 3 && <button type="button" className="link cuadro-pie" data-accion="todas-atenciones" onClick={() => abrirClinico('lista-clinica', { lista: 'visitas', residenteId })}>Ver las {visitas.length} atenciones</button>}
     </Cuadro>
   );
@@ -374,7 +376,8 @@ function Expediente({ r, estado }) {
   const [parte, setParte] = useState('Datos');
   const [tema, setTema] = useState('enfermedades');
   const columnasDe = repartos[columnas] ?? [partesCelular.find(([p]) => p === parte)[1]];
-  const editar = cual => abrirClinico('ficha', { residenteId: r.id, parte: cual, ficha });
+  // campo: el que se quiere llenar, para que la ventana baje hasta ahi
+  const editar = (cual, campo) => abrirClinico('ficha', { residenteId: r.id, parte: cual, ficha, campo });
   const cuadros = {
     datos: <Perfil r={r} ficha={ficha} editar={editar} registros={registros} />,
     signos: registros && <Signos registros={registros} residenteId={r.id} />,
