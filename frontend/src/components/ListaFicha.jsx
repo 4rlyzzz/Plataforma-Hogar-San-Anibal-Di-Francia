@@ -18,7 +18,7 @@ export function filasDe(lista, residenteId) {
   if (lista === 'enfermedades') {
     // las que tiene ahora van primero y las que ya paso al final
     return (ficha?.enfermedades ?? []).map((e, i) => ({
-      clave: e.nombre, nombre: e.nombre, grupo: e.estado, gris: e.estado === 'Ya se curó', texto: `${e.tipo || 'por confirmar'} ${e.doctor ?? ''}`,
+      clave: e.nombre, nombre: e.nombre, grupo: e.estado, gris: e.estado === 'Resuelta', texto: `${e.tipo || 'por confirmar'} ${e.doctor ?? ''}`,
       resto: <><span className={`pastilla ${colorTipo(e.tipo)}`}>{e.tipo || 'Tipo por confirmar'}</span>{e.estado}</>,
       abrir: volver => abrirClinico('ver-enfermedad', { residenteId, ficha, indice: i, volver }),
     })).sort((a, b) => estadosEnfermedad.indexOf(a.grupo) - estadosEnfermedad.indexOf(b.grupo));
@@ -119,12 +119,12 @@ export function ModalListaFicha({ modal }) {
         <div className="modal-cuerpo">
           <div className="campo"><input type="search" id="buscar-lista" autoComplete="off" aria-label="Buscar en la lista" placeholder="Buscar" value={texto} onChange={e => setTexto(e.target.value)} /></div>
           {grupos.length > 2 && (
-            <div className="clases-atencion" role="group" aria-label="Cómo está">
+            <div className="clases-atencion" role="group" aria-label="Estado">
               {grupos.map(g => <button key={g} type="button" className={g === grupo ? 'activo' : ''} aria-pressed={g === grupo} onClick={() => setGrupo(g)}>{g}</button>)}
             </div>
           )}
           <ul className="filas-cortas">{hay.map(f => <Fila key={f.clave} fila={f} volver={volver} />)}</ul>
-          {!hay.length && <p className="sin-dato">No se encontró nada</p>}
+          {!hay.length && <p className="sin-dato">Sin resultados</p>}
         </div>
       </div>
     </Fondo>

@@ -11,7 +11,7 @@ CACHE_SEGUNDOS = 30
 
 
 # las areas que ven el historial clinico (igual que en frontend/src/acciones.js)
-AREAS_CLINICAS = ('direccion', 'asistencia-social', 'medicina')
+AREAS_CLINICAS = ('direccion', 'asistencia-social', 'asistenta-social', 'asistente-social', 'medicina')
 
 
 class ServicioNoDisponible(APIException):

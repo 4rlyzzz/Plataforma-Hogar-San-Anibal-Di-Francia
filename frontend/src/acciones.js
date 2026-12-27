@@ -734,7 +734,7 @@ export function esAdmin() {
 }
 
 // el historial clinico: el administrador y estas areas (igual que en backend/api/authentication.py)
-const areasClinicas = ['direccion', 'asistencia social', 'medicina'];
+const areasClinicas = ['direccion', 'asistencia social', 'asistenta social', 'asistente social', 'medicina'];
 export const veClinico = () => esAdmin() || areasClinicas.includes(comparableArea(usuario.area));
 
 // menu lateral fijo o no (se guarda en el navegador)

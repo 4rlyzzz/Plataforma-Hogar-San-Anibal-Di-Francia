@@ -8,27 +8,31 @@ import { nombreCorto } from '../logica/roperia.js';
 import { Encabezado } from '../components/Comunes.jsx';
 import { Clase } from '../components/Clinica.jsx';
 
+// las pendientes no lo dicen: ya se sabe por el cuadro en que estan
 function Estado({ cita }) {
-  if (citaPasada(cita)) return <span className="pastilla naranja">Falta registrar</span>;
-  const [texto, color] = { pendiente: ['Pendiente', 'azul'], atendida: ['Atendida', 'verde'], cancelada: ['Cancelada', 'gris'] }[cita.estado];
+  if (cita.estado === 'pendiente') return <span />;
+  const [texto, color] = { atendida: ['Atendida', 'verde'], cancelada: ['Cancelada', 'gris'] }[cita.estado];
   return <span className={`pastilla ${color}`}>{texto}</span>;
 }
 
 function Cita({ c, r, conFecha }) {
+  const paso = citaPasada(c);
   return (
     <div className={`agenda-cita ${c.estado}`}>
       <span className="agenda-hora">{conFecha && <b>{fechaCorta(c.fecha)}</b>}{textoHora(c.hora) || 'Sin hora'}</span>
       <div>
-        <button type="button" className="link" data-accion="ver-expediente" onClick={() => { irA('Historial clínico'); verFicha(c.residenteId); }}>{r ? nombreCorto(r.nombre, r.apellidos) : 'Ya no está en la lista'}</button>
+        <button type="button" className="link" data-accion="ver-expediente" onClick={() => { irA('Historial clínico'); verFicha(c.residenteId); }}>{r ? nombreCorto(r.nombre, r.apellidos) : 'Niño retirado'}</button>
         <span className="clases-de"><Clase clase={c.clase} />{c.motivo}</span>
         <small>{[c.doctor, c.especialidad, r?.casa].filter(Boolean).join(' · ')}</small>
+        {c.porque && <small>Motivo de cancelación: {c.porque}</small>}
       </div>
       <Estado cita={c} />
       <div className="agenda-acciones">
         {c.estado === 'pendiente' && c.fecha <= isoDe(new Date()) && r && (
-          <button type="button" className="btn btn-verde" data-accion="registrar-cita" onClick={() => abrirClinico('visita', { residenteId: c.residenteId, cita: c, citaId: c.id })}>Registrar atención</button>
+          <button type="button" className="btn btn-verde" data-accion="registrar-cita" onClick={() => abrirClinico('visita', { residenteId: c.residenteId, cita: c, citaId: c.id })}>Asistió</button>
         )}
-        <button type="button" className="btn btn-blanco" data-accion="editar-cita" onClick={() => abrirClinico('cita', { registro: c })}>Editar</button>
+        {paso ? <button type="button" className="btn btn-blanco" data-accion="no-fue" onClick={() => abrirClinico('no-fue', { registro: c })}>No asistió</button>
+          : <button type="button" className="btn btn-blanco" data-accion="editar-cita" onClick={() => abrirClinico('cita', { registro: c })}>Editar</button>}
       </div>
     </div>
   );
@@ -42,7 +46,7 @@ export function Agenda() {
   const dia = estado.clinica.dia ?? hoy;
   const [mes, setMes] = useState(() => dia.slice(0, 7).split('-').map((n, i) => Number(n) - i));
   if (!estado.citas) {
-    return <><Encabezado titulo="Agenda médica" /><div className="vacio">Las citas todavía no cargaron. <button type="button" className="link" onClick={() => cargarDatosDesdeDB()}>Volver a cargar</button></div></>;
+    return <><Encabezado titulo="Agenda médica" /><div className="vacio">No se pudieron cargar las citas. <button type="button" className="link" onClick={() => cargarDatosDesdeDB()}>Volver a cargar</button></div></>;
   }
   const [anio, numeroMes] = mes;
   const mover = n => {
@@ -94,7 +98,7 @@ export function Agenda() {
             {cerradas.length > 0 && <button type="button" className="link cuadro-pie" data-accion="ver-cerradas" aria-expanded={verCerradas} onClick={() => setVerCerradas(!verCerradas)}>{verCerradas ? 'Ocultar' : 'Ver'} atendidas y canceladas ({cerradas.length})</button>}
             {verCerradas && cerradas.map(c => <Cita key={c.id} c={c} r={ninos.get(c.residenteId)} />)}
           </section>
-          {atrasadas.length > 0 && <section className="cuadro-clinico"><header><h2>Falta registrar</h2></header>{atrasadas.map(c => <Cita key={c.id} c={c} r={ninos.get(c.residenteId)} conFecha />)}</section>}
+          {atrasadas.length > 0 && <section className="cuadro-clinico"><header><h2>Citas por confirmar</h2></header>{atrasadas.map(c => <Cita key={c.id} c={c} r={ninos.get(c.residenteId)} conFecha />)}</section>}
           {proximas.length > 0 && <section className="cuadro-clinico"><header><h2>Próximas citas</h2></header>{proximas.map(c => <Cita key={c.id} c={c} r={ninos.get(c.residenteId)} conFecha />)}</section>}
         </div>
       </div></div>

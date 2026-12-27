@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { estado } from '../estado.js';
 import { largos } from '../validacion.js';
 import {
-  abrirClinico, borrarRegistro, guardarEnfermedad, guardarFicha, guardarRegistro, leerCambioDosis, leerCita, leerEpisodio, leerHoja, leerMedicamento, leerReferencia, leerToma, leerVisita, quitarEnfermedad, useMedicamentosActivos,
+  abrirClinico, borrarRegistro, guardarEnfermedad, guardarFicha, guardarRegistro, leerCambioDosis, leerCita, leerEpisodio, leerHoja, leerMedicamento, leerNoFue, leerReferencia, leerToma, leerVisita, quitarEnfermedad, useMedicamentosActivos,
 } from '../accionesClinica.js';
 import {
   buscarVisitas, cambiosDosis, clasesAtencion, clasesEpisodio, clasesHoja, colorTipo, conInternado, deReceta, duracion, especialidades, esPdf, estadoAlergias, estadosCita, estadosEnfermedad, familia, fechaCorta, fechaVisita, haceCuanto, historialSignos, internado, isoDe, leerCantidad, listasFicha, marcarClase, porMes, problemasFamilia, resumenEnfermedad, sexos, signosVitales, textoCantidad, textoClases, textoDuracion, textoHora, textoReceta, tipoDe, tiposEnfermedad, tiposSangre, titulosAtencion, todasLasAlergias, yaLoToma,
@@ -38,9 +38,9 @@ function CampoTexto({ id, titulo, inicial, ejemplo, ayuda, filas = 3 }) {
   );
 }
 
-function Elegir({ id, titulo, inicial = '', opciones, buscar }) {
+function Elegir({ id, titulo, inicial = '', opciones, buscar, alCambiar }) {
   const [valor, setValor] = useState(inicial);
-  return <Campo id={id} titulo={titulo}><Desplegable id={id} name={id} valor={valor} onChange={setValor} opciones={opciones} buscar={buscar} /></Campo>;
+  return <Campo id={id} titulo={titulo}><Desplegable id={id} name={id} valor={valor} onChange={x => { setValor(x); alCambiar?.(x); }} opciones={opciones} buscar={buscar} /></Campo>;
 }
 
 function FechaYHora({ registro, futura = false }) {
@@ -133,7 +133,7 @@ function ParteDatos({ ficha, r, fotos, setFotos, ocupado }) {
         <Elegir id="casa" titulo="GRUPO" inicial={r.casa} opciones={[...new Set([...casasSugeridas, r.casa])].map(c => [c, c])} />
         <Campo id="nacimiento" titulo="FECHA DE NACIMIENTO"><CampoFecha id="nacimiento" max={hoy()} inicial={ficha?.nacimiento} /></Campo>
         <Elegir id="sexo" titulo="SEXO" inicial={ficha?.sexo} opciones={[['', 'Sin registrar'], ...sexos.map(s => [s, s])]} />
-        <Elegir id="sangre" titulo="TIPO DE SANGRE" inicial={ficha?.sangre} opciones={[['', 'No se sabe'], ...tiposSangre.map(t => [t, t])]} />
+        <Elegir id="sangre" titulo="TIPO DE SANGRE" inicial={ficha?.sangre} opciones={[['', 'Sin registrar'], ...tiposSangre.map(t => [t, t])]} />
         <Campo id="dni" titulo="DNI" inputMode="numeric" maxLength={largos.dni} defaultValue={ficha?.dni} />
         {referencias && campoFotos('dni', registros?.fotosDni[0], 'FOTO DEL DNI')}
       </div>
@@ -145,7 +145,7 @@ function ParteDatos({ ficha, r, fotos, setFotos, ocupado }) {
           <div className="dos-columnas">
             <Especialidad inicial={referencia?.especialidad} />
             <Campo id="lugar" titulo="HOSPITAL" maxLength={60} defaultValue={referencia?.lugar} placeholder="Ej. Hospital del Niño" />
-            <Campo id="fecha" titulo="CUÁNDO LA DIERON"><CampoFecha id="fecha" max={hoy()} inicial={referencia?.fecha ?? ''} /></Campo>
+            <Campo id="fecha" titulo="FECHA DE EMISIÓN"><CampoFecha id="fecha" max={hoy()} inicial={referencia?.fecha ?? ''} /></Campo>
             {campoFotos('referencia', registros?.referencias[0], 'FOTO O PDF')}
           </div>
         </fieldset>
@@ -158,9 +158,9 @@ function ParteAlergias({ ficha }) {
   const [estadoActual, setEstado] = useState(estadoAlergias(ficha));
   return (
     <>
-      <Campo id="alergias-estado" titulo="¿TIENE ALERGIAS?">
+      <Campo id="alergias-estado" titulo="ALERGIAS">
         <Desplegable id="alergias-estado" name="alergias-estado" valor={estadoActual} onChange={setEstado}
-          opciones={[['falta', 'Falta preguntar'], ['ninguna', 'No tiene alergias conocidas'], ['tiene', 'Sí tiene']]} />
+          opciones={[['falta', 'Sin registrar'], ['ninguna', 'Sin alergias conocidas'], ['tiene', 'Con alergias']]} />
       </Campo>
       {estadoActual === 'tiene' && (
         <>
@@ -234,12 +234,12 @@ function ParteFamilia({ inicial = [] }) {
     <div className="familia">
       <p className="seccion-ayuda">Llena solo lo que tenga alguien de su familia; lo demás déjalo vacío.</p>
       <input type="hidden" name="filas" value={filas.map((x, n) => n).join()} />
-      <div className="familia-fila titulos" aria-hidden="true"><span>ENFERMEDAD O PROBLEMA</span><span>QUIÉN LO TIENE</span><span>DETALLE (OPCIONAL)</span></div>
+      <div className="familia-fila titulos" aria-hidden="true"><span>ENFERMEDAD O PROBLEMA</span><span>FAMILIAR</span><span>DETALLE (OPCIONAL)</span></div>
       {filas.map((x, n) => (
         <div key={n} className={`familia-fila ${x.quien.length ? 'llena' : ''}`}>
           {x.fija ? <b>{x.fija}<input type="hidden" name={`${n}-nombre`} value={x.fija} /><input type="hidden" name={`${n}-fija`} value="1" /></b>
             : <Campo id={`${n}-nombre`} titulo="ENFERMEDAD O PROBLEMA" maxLength={largos.detalle} defaultValue={x.nombre} placeholder="Escribe cuál" />}
-          <Campo id={`${n}-quien`} titulo={`QUIÉN TIENE ${x.fija ?? 'ESTO'}`}>
+          <Campo id={`${n}-quien`} titulo={`FAMILIAR CON ${x.fija ?? 'ESTE PROBLEMA'}`}>
             <Desplegable id={`${n}-quien`} multiple valor={x.quien} onChange={quien => elegir(n, quien)} placeholder="Elige…" opciones={[...new Set([...familia, ...x.quien])].map(q => [q, q])} />
             <input type="hidden" name={`${n}-quien`} value={x.quien.join(', ')} />
           </Campo>
@@ -263,6 +263,10 @@ export function ModalFicha({ modal }) {
   const r = ninoDe(modal.residenteId);
   const [titulo, contenido] = partes[modal.parte];
   const [fotos, setFotos] = useState({ dni: sinFotos, referencia: sinFotos });
+  useEffect(() => {
+    const campo = modal.campo && document.getElementById(modal.campo);
+    campo?.closest('.grupo-campos, .campo').scrollIntoView({ block: 'center' });
+  }, [modal.campo]);
   if (!r) return null;
   return (
     <Fondo>
@@ -299,7 +303,7 @@ export function ModalEnfermedad({ modal }) {
       <form className="modal modal-grande" id="form-enfermedad" ref={f.formulario} noValidate onSubmit={ev => f.enviar(ev, v => guardarEnfermedad(modal, v))}>
         <Cabecera codigo={<IconoClinica />} color="verde" titulo={e ? 'Editar enfermedad' : 'Agregar enfermedad'} subtitulo={`${nombreCompleto(r)} · ${r.casa}`} />
         <div className="modal-cuerpo">
-          <Seccion titulo="La enfermedad">
+          <Seccion titulo="Datos generales">
             <div className="dos-columnas">
               <Campo id="nombre" titulo="ENFERMEDAD">
                 <Sugerido id="nombre" opciones={enfermedadesComunes} maxLength={120} inicial={e?.nombre} placeholder="Ej. Epilepsia" onChange={x => !aMano && setTipo(tipoDe(x))} />
@@ -307,13 +311,13 @@ export function ModalEnfermedad({ modal }) {
               <Campo id="tipo" titulo="TIPO">
                 <Desplegable id="tipo" name="tipo" valor={tipo} onChange={t => { setTipo(t); setAMano(true); }} opciones={[['', 'Por confirmar'], ...tiposEnfermedad.map(([t, que]) => [t, `${t} (${que})`])]} />
               </Campo>
-              <Elegir id="estado" titulo="CÓMO ESTÁ" inicial={e ? e.estado ?? '' : estadosEnfermedad[0]} opciones={[...(e && !e.estado ? [['', 'Sin registrar']] : []), ...estadosEnfermedad.map(x => [x, x])]} />
-              <Campo id="desde" titulo="DESDE CUÁNDO" maxLength={60} defaultValue={e?.desde} placeholder="Ej. 2019, los 3 años, al nacer" />
+              <Elegir id="estado" titulo="ESTADO" inicial={e ? e.estado ?? '' : estadosEnfermedad[0]} opciones={[...(e && !e.estado ? [['', 'Sin registrar']] : []), ...estadosEnfermedad.map(x => [x, x])]} />
+              <Campo id="desde" titulo="FECHA DE INICIO" maxLength={60} defaultValue={e?.desde} placeholder="Ej. 2019, los 3 años, al nacer" />
             </div>
           </Seccion>
           <Seccion titulo="Control médico">
             <div className="dos-columnas">
-              <Campo id="doctor" titulo="DOCTOR/A QUE LA CONTROLA" maxLength={60} defaultValue={e?.doctor} placeholder="Ej. Dra. Salas" />
+              <Campo id="doctor" titulo="DOCTOR/A TRATANTE" maxLength={60} defaultValue={e?.doctor} placeholder="Ej. Dra. Salas" />
               <Especialidad inicial={e?.especialidad} />
               <Campo id="lugar" titulo="HOSPITAL O CLÍNICA" maxLength={60} defaultValue={e?.lugar} placeholder="Ej. Hospital del Niño" />
               <Campo id="control" titulo="CADA CUÁNTO VA A CONTROL" maxLength={largos.dosis} defaultValue={e?.control} placeholder="Ej. Cada 6 meses" />
@@ -321,7 +325,7 @@ export function ModalEnfermedad({ modal }) {
           </Seccion>
           <Seccion titulo="Cuidados">
             <div className="dos-columnas">
-              <CampoTexto id="cuidados" titulo="QUÉ CUIDADOS NECESITA" inicial={e?.cuidados} ejemplo="Ej. No dejarlo solo en el baño" />
+              <CampoTexto id="cuidados" titulo="CUIDADOS NECESARIOS" inicial={e?.cuidados} ejemplo="Ej. No dejarlo solo en el baño" />
               <CampoTexto id="queHacer" titulo="QUÉ HACER SI SE PONE MAL" inicial={e?.queHacer} ejemplo="Lo que indicó el doctor" />
             </div>
             <CampoTexto id="detalle" titulo="OTROS DETALLES" inicial={e?.detalle} filas={2} />
@@ -367,10 +371,10 @@ function FilaReceta({ m, activos, alQuitar }) {
       <button type="button" className="btn-cerrar" aria-label="Quitar medicamento" onClick={alQuitar}>×</button>
       {activos && nombre.trim().length > 2 && (
         <p className="receta-aviso" role="status">
-          {igual && !cambio && <><b>Ya lo toma.</b> Si el doctor cambió la dosis, escribe la nueva.</>}
-          {cambio && <><b>Ya lo toma:</b> {textoReceta(igual) || 'sin dosis anotada'}. Al guardar cambia a la nueva.</>}
-          {parecido && <><b>Ya toma {parecido.nombre}.</b> ¿Es el mismo? <button type="button" className="link" data-accion="usar-parecido" onClick={() => { ponerNombre(parecido.nombre); setElegido(elegido + 1); }}>Sí, es ese</button></>}
-          {!igual && !parecido && <><b>Es nuevo.</b> Al guardar se agrega a lo que toma ahora.</>}
+          {igual && !cambio && <><b>Medicamento activo.</b> Si cambió la dosis, escribe la nueva.</>}
+          {cambio && <><b>Dosis actual:</b> {textoReceta(igual) || 'sin dosis registrada'}. Al guardar se reemplaza por la nueva.</>}
+          {parecido && <><b>Medicamento activo similar:</b> {parecido.nombre}. <button type="button" className="link" data-accion="usar-parecido" onClick={() => { ponerNombre(parecido.nombre); setElegido(elegido + 1); }}>Usar este</button></>}
+          {!igual && !parecido && <><b>Medicamento nuevo.</b> Al guardar se agrega a los activos.</>}
         </p>
       )}
     </div>
@@ -401,10 +405,10 @@ export function ModalVisita({ modal }) {
       {f => (
         <>
           {alergias.length > 0 && <div className="consulta-alergias rojo"><b>ALERGIAS</b> {alergias.join(' · ')}</div>}
-          <Seccion titulo="¿Qué fue?">
+          <Seccion titulo="Tipo de atención">
             <input type="hidden" name="clases" value={clases.join()} />
-            <p className="seccion-ayuda">Marca todo lo que pasó en la misma ida. Si fue por emergencia y se quedó internado, marca las dos.</p>
-            <div className="clases-atencion" role="group" aria-label="Qué fue">
+            <p className="seccion-ayuda">Marca todos los que correspondan. Por ejemplo, emergencia y hospitalización.</p>
+            <div className="clases-atencion" role="group" aria-label="Tipo de atención">
               {clasesAtencion.map(([c]) => <button key={c} type="button" className={clases.includes(c) ? 'activo' : ''} aria-pressed={clases.includes(c)} onClick={() => setClases(marcarClase(clases, c))}>{clases.includes(c) && '✓ '}{c}</button>)}
             </div>
             <div className="dos-columnas">
@@ -412,13 +416,13 @@ export function ModalVisita({ modal }) {
               <CampoFotos chico titulo="FOTO O PDF DE LA HOJA (OPCIONAL)" registro={soloPaginas(v, p => !deReceta(p))} fotos={fotos} setFotos={setFotos} ocupado={f.enviando} />
             </div>
           </Seccion>
-          <Seccion titulo="Cuándo, dónde y con quién">
-            <label className="check-campo solo-anio"><input type="checkbox" name="solo-anio" checked={soloAnio} onChange={e => setSoloAnio(e.target.checked)} /> Fue hace tiempo y solo sé el año</label>
+          <Seccion titulo="Fecha, lugar y acompañante">
+            <label className="check-campo solo-anio"><input type="checkbox" name="solo-anio" checked={soloAnio} onChange={e => setSoloAnio(e.target.checked)} /> Solo se conoce el año</label>
             <div className="dos-columnas">
               {soloAnio ? <Elegir id="anio" titulo="AÑO" inicial={v?.fecha.slice(0, 4)} opciones={[['', 'Elige el año'], ...aniosDesde(ficha?.nacimiento, v?.fecha)]} /> : <FechaYHora registro={v} />}
-              {conInternado(clases) && !soloAnio && <Campo id="salida" titulo="SALIÓ DEL HOSPITAL" ayuda="Vacío si sigue internado."><CampoFecha id="salida" max={hoy()} inicial={v?.salida} /></Campo>}
+              {conInternado(clases) && !soloAnio && <Campo id="salida" titulo="FECHA DE ALTA" ayuda="Vacío si sigue hospitalizado."><CampoFecha id="salida" max={hoy()} inicial={v?.salida} /></Campo>}
               <Campo id="lugar" titulo="HOSPITAL O CLÍNICA" maxLength={60} defaultValue={v?.lugar} placeholder="Ej. Hospital del Niño" />
-              <Campo id="acompanante" titulo="QUIÉN LO LLEVÓ" maxLength={60} defaultValue={v?.acompanante} placeholder="Ej. Hna. Rosa" />
+              <Campo id="acompanante" titulo="ACOMPAÑANTE" maxLength={60} defaultValue={v?.acompanante} placeholder="Ej. Hna. Rosa" />
               <Campo id="doctor" titulo={esConsulta && !soloAnio ? 'DOCTOR/A' : 'DOCTOR/A (OPCIONAL)'} maxLength={60} defaultValue={v?.doctor ?? cita?.doctor} placeholder="Ej. Dra. Salas" />
               <Especialidad inicial={v?.especialidad ?? cita?.especialidad} />
             </div>
@@ -437,7 +441,7 @@ export function ModalVisita({ modal }) {
             <div className="dos-columnas">
               <div className="receta-opciones">
                 {filas.length < 20 && <button type="button" className="link" data-accion="otro-medicamento" onClick={() => setFilas(x => [...x, { n: siguienteFila++ }])}>+ Otro medicamento</button>}
-                {!v && <label className="check-campo"><input type="checkbox" name="activar" checked={activar} onChange={e => setActivar(e.target.checked)} /> Ponerlo también en lo que toma ahora</label>}
+                {!v && <label className="check-campo"><input type="checkbox" name="activar" checked={activar} onChange={e => setActivar(e.target.checked)} /> Agregar a medicamentos activos</label>}
               </div>
               <CampoFotos chico titulo="FOTO O PDF DE LA RECETA (OPCIONAL)" id="fotos-receta" registro={soloPaginas(v, deReceta)} fotos={fotosReceta} setFotos={setFotosReceta} ocupado={f.enviando} />
             </div>
@@ -464,7 +468,7 @@ export function ModalVisita({ modal }) {
 
 const Dato = ({ titulo, ancho, children }) => (children ? <section className={ancho ? 'ancho' : ''}><h3>{titulo}</h3>{children}</section> : null);
 
-const SinMasDatos = () => <p className="sin-mas-datos">Todavía no hay más datos. Toca Editar para completarlos.</p>;
+const SinMasDatos = () => <p className="sin-mas-datos">Sin más datos registrados.</p>;
 
 export function ModalVerEnfermedad({ modal }) {
   const e = modal.ficha.enfermedades[modal.indice];
@@ -478,10 +482,10 @@ export function ModalVerEnfermedad({ modal }) {
           <div className="consulta-detalle">
             <Dato titulo="Tipo" ancho><span className={`pastilla ${colorTipo(e.tipo)}`}>{e.tipo || 'Por confirmar'}</span></Dato>
             {e.queHacer && <section className="ancho si-se-pone-mal"><h3>Qué hacer si se pone mal</h3>{parrafo(e.queHacer)}</section>}
-            <Dato titulo="Doctor/a que la controla">{[e.doctor, e.especialidad].filter(Boolean).join(' · ')}</Dato>
+            <Dato titulo="Doctor/a tratante">{[e.doctor, e.especialidad].filter(Boolean).join(' · ')}</Dato>
             <Dato titulo="Cada cuánto va a control">{e.control}</Dato>
             <Dato titulo="Hospital o clínica">{e.lugar}</Dato>
-            <Dato titulo="Qué cuidados necesita" ancho>{parrafo(e.cuidados)}</Dato>
+            <Dato titulo="Cuidados necesarios" ancho>{parrafo(e.cuidados)}</Dato>
             <Dato titulo="Otros detalles" ancho>{parrafo(e.detalle)}</Dato>
           </div>
           {vacia && <SinMasDatos />}
@@ -506,8 +510,8 @@ export function ModalVerVisita({ modal }) {
         <div className="modal-cuerpo">
           <div className="consulta-detalle">
             <Dato titulo="Hospital o clínica">{v.lugar}</Dato>
-            <Dato titulo="Quién lo llevó">{v.acompanante}</Dato>
-            <Dato titulo="Salió del hospital">{v.salida ? fechaCorta(v.salida) : internado(v) && 'Sigue internado'}</Dato>
+            <Dato titulo="Acompañante">{v.acompanante}</Dato>
+            <Dato titulo="Fecha de alta">{v.salida ? fechaCorta(v.salida) : internado(v) && 'Hospitalizado'}</Dato>
             <Dato titulo="Diagnóstico" ancho>{v.diagnosticos.length > 0 && <div className="diagnosticos">{v.diagnosticos.map(d => <span key={d} className="pastilla azul">{d}</span>)}</div>}</Dato>
             <Dato titulo="Signos vitales" ancho>
               {medidos.length > 0 && (
@@ -526,7 +530,7 @@ export function ModalVerVisita({ modal }) {
                 <Miniaturas registro={v} guardadas={v.paginas.filter(deReceta)} />
               </>)}
             </Dato>
-            <Dato titulo={v.clases.includes('Consulta') ? 'Lo que encontró el doctor' : v.clases.includes('Operación') ? 'Cómo salió la operación' : 'Qué le hicieron'}>{parrafo(v.examen)}</Dato>
+            <Dato titulo={v.clases.includes('Consulta') ? 'Hallazgos' : v.clases.includes('Operación') ? 'Resultado de la operación' : 'Atención recibida'}>{parrafo(v.examen)}</Dato>
             <Dato titulo="Estudios pedidos">{parrafo(v.estudios)}</Dato>
             <Dato titulo="Indicaciones">{parrafo(v.indicaciones)}</Dato>
             <Dato titulo="Foto de la hoja" ancho>{v.paginas.some(p => !deReceta(p)) && <Miniaturas registro={v} guardadas={v.paginas.filter(p => !deReceta(p))} />}</Dato>
@@ -562,13 +566,13 @@ export function ModalMedicamento({ modal }) {
     <VentanaRegistro modal={modal} tipo="medicamento" titulo={m ? 'Editar medicamento' : 'Agregar medicamento'} clase="modal-medio" leer={leerMedicamento}>
       {() => (
         <>
-          {m && !m.hasta && <p className="seccion-ayuda">Aquí solo se corrige lo que está mal escrito. Si el doctor cambió la dosis, usa <button type="button" className="link" data-accion="cambiar-dosis" onClick={() => abrirClinico('cambiar-dosis', { registro: m })}>Cambiar dosis</button></p>}
+          {m && !m.hasta && <p className="seccion-ayuda">Solo para corregir errores. Si cambió la dosis, usa <button type="button" className="link" data-accion="cambiar-dosis" onClick={() => abrirClinico('cambiar-dosis', { registro: m })}>Cambiar dosis</button></p>}
           <Campo id="nombre" titulo="MEDICAMENTO" maxLength={largos.medicamento} defaultValue={m?.nombre} placeholder="Ej. Clonazepam 2 mg" />
           <div className="dos-columnas">
             <Campo id="dosis" titulo="DOSIS" maxLength={largos.dosis} defaultValue={m?.dosis} placeholder="Ej. 1/2 tableta" />
             <Campo id="frecuencia" titulo="CADA CUÁNTO" maxLength={largos.dosis} defaultValue={m?.frecuencia} placeholder="Ej. Cada 12 horas" />
-            <Campo id="desde" titulo="DESDE"><CampoFecha id="desde" max={hoy()} inicial={m?.desde ?? hoy()} /></Campo>
-            <Campo id="hasta" titulo="LO DEJÓ EL" ayuda="Vacío si todavía lo toma."><CampoFecha id="hasta" max={hoy()} inicial={m?.hasta} /></Campo>
+            <Campo id="desde" titulo="FECHA DE INICIO"><CampoFecha id="desde" max={hoy()} inicial={m?.desde ?? hoy()} /></Campo>
+            <Campo id="hasta" titulo="FECHA DE FIN" ayuda="Vacío si sigue activo."><CampoFecha id="hasta" max={hoy()} inicial={m?.hasta} /></Campo>
           </div>
           <Campo id="nota" titulo="NOTA (OPCIONAL)" maxLength={largos.detalle} defaultValue={m?.nota} />
         </>
@@ -585,10 +589,10 @@ export function ModalVerMedicamento({ modal }) {
       <div className="modal modal-medio" role="dialog" aria-label={m.nombre}>
         <Cabecera codigo={<IconoClinica />} color="verde" titulo={m.nombre} subtitulo={`Desde ${fechaCorta(m.desde)}${m.hasta ? ` hasta ${fechaCorta(m.hasta)}` : ''}`} />
         <div className="modal-cuerpo">
-          <div className="dosis-ahora"><small>{m.hasta ? 'Lo que tomaba' : 'Toma ahora'}</small><b>{textoReceta(m) || 'Sin dosis registrada'}</b></div>
+          <div className="dosis-ahora"><small>{m.hasta ? 'Última dosis' : 'Dosis actual'}</small><b>{textoReceta(m) || 'Sin dosis registrada'}</b></div>
           {m.nota && <p className="parrafo">{m.nota}</p>}
           <h3 className="cuadro-subtitulo">Cambios de dosis</h3>
-          {!cambios.length && <p className="sin-dato">Todavía no le han cambiado la dosis</p>}
+          {!cambios.length && <p className="sin-dato">Sin cambios de dosis</p>}
           {cambios.length > 0 && (
             <ul className="dosis-cambios">
               {cambios.map((c, i) => (
@@ -617,14 +621,14 @@ export function ModalCambiarDosis({ modal }) {
     <VentanaRegistro modal={modal} tipo="medicamento" titulo={`Cambiar dosis: ${m.nombre}`} clase="modal-medio" textoGuardar="Guardar cambio" sinBorrar leer={v => leerCambioDosis(v, m)}>
       {() => (
         <>
-          <div className="dosis-ahora"><small>Toma ahora</small><b>{textoReceta(m) || 'Sin dosis registrada'}</b></div>
+          <div className="dosis-ahora"><small>Dosis actual</small><b>{textoReceta(m) || 'Sin dosis registrada'}</b></div>
           <div className="dos-columnas">
             <Campo id="dosis" titulo="DOSIS NUEVA" maxLength={largos.dosis} placeholder="Ej. 1/2 tableta" />
             <Campo id="frecuencia" titulo="CADA CUÁNTO" maxLength={largos.dosis} defaultValue={m.frecuencia} placeholder="Ej. Cada 12 horas" />
-            <Campo id="fecha" titulo="DESDE CUÁNDO"><CampoFecha id="fecha" max={hoy()} inicial={hoy()} /></Campo>
+            <Campo id="fecha" titulo="FECHA DE INICIO"><CampoFecha id="fecha" max={hoy()} inicial={hoy()} /></Campo>
             <Campo id="doctor" titulo="DOCTOR/A QUE LO INDICÓ" maxLength={60} placeholder="Ej. Dra. Salas" />
           </div>
-          <Campo id="motivo" titulo="POR QUÉ (OPCIONAL)" maxLength={largos.detalle} placeholder="Ej. Seguía con convulsiones" />
+          <Campo id="motivo" titulo="MOTIVO DEL CAMBIO (OPCIONAL)" maxLength={largos.detalle} placeholder="Ej. Seguía con convulsiones" />
         </>
       )}
     </VentanaRegistro>
@@ -638,13 +642,35 @@ export function ModalEpisodio({ modal }) {
       {() => (
         <>
           <div className="dos-columnas">
-            <Elegir id="clase" titulo="QUÉ FUE" inicial={e?.clase ?? 'Convulsión'} opciones={clasesEpisodio.map(c => [c, c])} />
-            <Cantidad id="minutos" titulo="CUÁNTO DURÓ" inicial={textoDuracion(e?.minutos)} tipo={duracion} />
+            <Elegir id="clase" titulo="TIPO DE EPISODIO" inicial={e?.clase ?? 'Convulsión'} opciones={clasesEpisodio.map(c => [c, c])} />
+            <Cantidad id="minutos" titulo="DURACIÓN" inicial={textoDuracion(e?.minutos)} tipo={duracion} />
             <FechaYHora registro={e} />
           </div>
-          <Campo id="testigo" titulo="QUIÉN LO VIO" maxLength={60} defaultValue={e?.testigo} placeholder="Ej. Hna. Rosa" />
-          <CampoTexto id="descripcion" titulo="QUÉ PASÓ" inicial={e?.descripcion} ejemplo="Cómo empezó, qué parte del cuerpo…" />
-          <CampoTexto id="accion" titulo="QUÉ SE HIZO" inicial={e?.accion} filas={2} />
+          <Campo id="testigo" titulo="TESTIGO" maxLength={60} defaultValue={e?.testigo} placeholder="Ej. Hna. Rosa" />
+          <CampoTexto id="descripcion" titulo="DESCRIPCIÓN" inicial={e?.descripcion} ejemplo="Cómo empezó, qué parte del cuerpo…" />
+          <CampoTexto id="accion" titulo="ATENCIÓN BRINDADA" inicial={e?.accion} filas={2} />
+        </>
+      )}
+    </VentanaRegistro>
+  );
+}
+
+const PorQueNoFue = ({ inicial }) => <Campo id="porque" titulo="MOTIVO DE CANCELACIÓN" maxLength={largos.motivo} defaultValue={inicial} placeholder="Ej. El niño estaba enfermo" />;
+
+// la cita ya paso y no asistio: se reprograma o se cancela
+export function ModalNoFue({ modal }) {
+  const c = modal.registro;
+  const [que, setQue] = useState(null);
+  return (
+    <VentanaRegistro modal={modal} tipo="cita" titulo="No asistió a la cita" clase="modal-medio" Icono={IconoAgenda} sinBorrar leer={v => leerNoFue(c, que, v)}>
+      {() => (
+        <>
+          <p className="seccion-ayuda">{[c.motivo, fechaCorta(c.fecha)].join(' · ')}</p>
+          <div className="clases-atencion" role="group" aria-label="Estado de la cita">
+            {[['fecha', 'Reprogramada'], ['no', 'Cancelada']].map(([valor, texto]) => <button key={valor} type="button" className={que === valor ? 'activo' : ''} aria-pressed={que === valor} onClick={() => setQue(valor)}>{texto}</button>)}
+          </div>
+          {que === 'fecha' && <div className="dos-columnas"><FechaYHora registro={{ fecha: '' }} futura /></div>}
+          {que === 'no' && <PorQueNoFue />}
         </>
       )}
     </VentanaRegistro>
@@ -653,6 +679,7 @@ export function ModalEpisodio({ modal }) {
 
 export function ModalCita({ modal }) {
   const c = modal.registro;
+  const [estadoCita, setEstadoCita] = useState(c?.estado);
   const fijo = c?.residenteId ?? modal.residenteId;
   // el nombre como se elige en el resto de la app, agrupado por casa
   const etiquetas = etiquetasNinos(estado.residentes);
@@ -665,12 +692,14 @@ export function ModalCita({ modal }) {
           {fijo ? <input type="hidden" name="residente" value={fijo} /> : <Elegir id="residente" titulo="NIÑO" buscar="Buscar niño" opciones={[['', 'Elige…'], ...opciones]} />}
           <div className="dos-columnas">
             <FechaYHora registro={c ?? { fecha: modal.fecha ?? '' }} futura />
-            <Elegir id="clase" titulo="PARA QUÉ ES" inicial={c?.clase ?? 'Consulta'} opciones={clasesAtencion.map(([x]) => x).filter(x => x !== 'Emergencia' || x === c?.clase).map(x => [x, x])} />
+            <Elegir id="clase" titulo="TIPO DE ATENCIÓN" inicial={c?.clase ?? 'Consulta'} opciones={clasesAtencion.map(([x]) => x).filter(x => x !== 'Emergencia' || x === c?.clase).map(x => [x, x])} />
             <Campo id="doctor" titulo="DOCTOR/A (OPCIONAL)" maxLength={60} defaultValue={c?.doctor} />
             <Especialidad inicial={c?.especialidad} />
           </div>
           <Campo id="motivo" titulo="MOTIVO" maxLength={largos.motivo} defaultValue={c?.motivo} placeholder="Ej. Control mensual" />
-          {c && <Elegir id="estado" titulo="ESTADO" inicial={c.estado} opciones={estadosCita} />}
+          {/* atendida solo queda al registrar la atencion: si no, no habria nada en su historial */}
+          {c && <Elegir id="estado" titulo="ESTADO" inicial={c.estado} opciones={estadosCita.filter(([e]) => e !== 'atendida' || e === c.estado)} alCambiar={setEstadoCita} />}
+          {estadoCita === 'cancelada' && <PorQueNoFue inicial={c.porque} />}
         </>
       )}
     </VentanaRegistro>
@@ -695,8 +724,8 @@ export function TarjetaConsulta({ v, volver = null, corta = false }) {
     <button type="button" className="consulta-tarjeta" data-accion="ver-visita" onClick={() => abrirClinico('ver-visita', { registro: v, volver })}>
       <Fecha iso={v.fecha} soloAnio={v.soloAnio} />
       <span>
-        <span className="consulta-titulo"><b>{v.motivo}</b><span className="clases-de">{v.clases.map(c => <Clase key={c} clase={c} />)}{internado(v) && <span className="pastilla naranja">Sigue internado</span>}</span></span>
-        <small>{[v.doctor, v.especialidad, v.acompanante && `Lo llevó ${v.acompanante}`].filter(Boolean).join(' · ')}</small>
+        <span className="consulta-titulo"><b>{v.motivo}</b><span className="clases-de">{v.clases.map(c => <Clase key={c} clase={c} />)}{internado(v) && <span className="pastilla naranja">Hospitalizado</span>}</span></span>
+        <small>{[v.doctor, v.especialidad, v.acompanante && `Acompañante: ${v.acompanante}`].filter(Boolean).join(' · ')}</small>
         {!corta && v.diagnosticos.length > 0 && <small>{v.diagnosticos.join(', ')}</small>}
         {!corta && v.medicamentos.length > 0 && <small className="consulta-recetas">{v.medicamentos.map(m => m.nombre).join(', ')}</small>}
       </span>
@@ -707,7 +736,7 @@ export function TarjetaConsulta({ v, volver = null, corta = false }) {
 export function FilaEpisodio({ e, volver = null }) {
   return (
     <button type="button" className="registro-fila" data-accion="editar-episodio" onClick={() => abrirClinico('episodio', { registro: e, volver })}>
-      <span><b>{e.clase}{e.minutos > 0 && ` · ${textoDuracion(e.minutos)}`}</b><small>{[e.testigo && `Lo vio ${e.testigo}`, e.descripcion].filter(Boolean).join(' · ') || 'Sin descripción'}</small></span>
+      <span><b>{e.clase}{e.minutos > 0 && ` · ${textoDuracion(e.minutos)}`}</b><small>{[e.testigo && `Testigo: ${e.testigo}`, e.descripcion].filter(Boolean).join(' · ') || 'Sin descripción'}</small></span>
       <small>{fechaCorta(e.fecha)}{e.hora && <><br />{textoHora(e.hora)}</>}</small>
     </button>
   );
@@ -847,12 +876,12 @@ export function ModalHoja({ modal }) {
     <VentanaRegistro modal={modal} tipo="hoja" titulo={dni ? 'Foto del DNI' : h ? 'Editar hoja' : 'Agregar análisis'} clase="modal-medio" que={dni ? 'foto' : 'hoja'} leer={v => leerHoja(v, h, fotos)}>
       {f => (
         <>
-          <CampoFotos registro={h} fotos={fotos} setFotos={setFotos} ocupado={f.enviando} ayuda={dni ? 'Puedes poner los dos lados' : 'Si tiene varias páginas, elígelas juntas'} />
+          <CampoFotos registro={h} fotos={fotos} setFotos={setFotos} ocupado={f.enviando} ayuda={dni ? 'Ambos lados del documento' : 'Si tiene varias páginas, elígelas juntas'} />
           {dni ? <input type="hidden" name="clase" value="DNI" /> : (
             <>
               <div className="dos-columnas">
-                <Elegir id="clase" titulo="QUÉ ES" inicial={h?.clase ?? modal.clase ?? 'Consulta'} opciones={clasesHoja.map(c => [c, c])} />
-                <Elegir id="anio" titulo="AÑO" inicial={h?.anio} opciones={[['', 'No se sabe'], ...aniosDesde(nacimiento, h?.anio)]} />
+                <Elegir id="clase" titulo="TIPO DE DOCUMENTO" inicial={h?.clase ?? modal.clase ?? 'Consulta'} opciones={clasesHoja.map(c => [c, c])} />
+                <Elegir id="anio" titulo="AÑO" inicial={h?.anio} opciones={[['', 'Sin año'], ...aniosDesde(nacimiento, h?.anio)]} />
               </div>
               <Campo id="detalle" titulo="DETALLE (OPCIONAL)" maxLength={largos.motivo} defaultValue={h?.detalle} placeholder="Ej. Análisis de sangre" />
             </>
@@ -925,7 +954,7 @@ export function ModalReferencia({ modal }) {
             <Especialidad inicial={x?.especialidad} />
             <Campo id="lugar" titulo="HOSPITAL" maxLength={60} defaultValue={x?.lugar} placeholder="Ej. Hospital del Niño" />
           </div>
-          <Campo id="fecha" titulo="CUÁNDO LA DIERON"><CampoFecha id="fecha" max={hoy()} inicial={x?.fecha ?? ''} /></Campo>
+          <Campo id="fecha" titulo="FECHA DE EMISIÓN"><CampoFecha id="fecha" max={hoy()} inicial={x?.fecha ?? ''} /></Campo>
           <CampoFotos chico registro={x} fotos={fotos} setFotos={setFotos} ocupado={f.enviando} titulo="FOTO O PDF (OPCIONAL)" />
         </>
       )}
@@ -935,7 +964,7 @@ export function ModalReferencia({ modal }) {
 
 // los medicamentos no van por mes: primero los que toma ahora
 const porUso = lista => [
-  { mes: 'Toma ahora', registros: lista.filter(m => !m.hasta) }, { mes: 'Ya no toma', registros: lista.filter(m => m.hasta) },
+  { mes: 'Activos', registros: lista.filter(m => !m.hasta) }, { mes: 'Suspendidos', registros: lista.filter(m => m.hasta) },
 ].filter(x => x.registros.length);
 
 const listas = {
@@ -966,14 +995,14 @@ export function ModalLista({ modal }) {
         <div className="modal-cuerpo">
           {lista === 'visitas' && <div className="campo"><input type="search" id="buscar-consulta" autoComplete="off" aria-label="Buscar atención" placeholder="Buscar por motivo, doctor o diagnóstico" value={texto} onChange={e => { setTexto(e.target.value); setCuantas(deCuantas); }} /></div>}
           {lista === 'visitas' && clases.length > 2 && (
-            <div className="clases-atencion" role="group" aria-label="Qué atenciones">
+            <div className="clases-atencion" role="group" aria-label="Tipo de atención">
               {clases.map(c => <button key={c} type="button" className={c === clase ? 'activo' : ''} aria-pressed={c === clase} onClick={() => { setClase(c); setCuantas(deCuantas); }}>{plurales[c] ?? c}</button>)}
             </div>
           )}
           {agrupar(hay.slice(0, cuantas)).map(({ mes, registros }) => (
             <section key={mes} className="lista-mes"><h3>{mes}</h3>{registros.map(x => <Fila key={x.id} x={x} volver={volver} />)}</section>
           ))}
-          {!hay.length && <p className="sin-dato">No se encontró ninguna</p>}
+          {!hay.length && <p className="sin-dato">Sin resultados</p>}
           {hay.length > cuantas && <button type="button" className="btn btn-blanco" data-accion="ver-mas" onClick={() => setCuantas(cuantas + deCuantas)}>Ver más ({hay.length - cuantas})</button>}
         </div>
       </div>

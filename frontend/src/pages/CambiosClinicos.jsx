@@ -52,23 +52,23 @@ export function CambiosClinicos() {
       <div className="tabla">
         <div className="tabla-header barra-tabla tallas-barra">
           <span className="barra-tabla-resumen"><b>{lista.length}</b> de {cambios.length}</span>
-          <div className="filtros tallas-grupos" role="group" aria-label="Qué se hizo">
+          <div className="filtros tallas-grupos" role="group" aria-label="Acción">
             {acciones.map(([a, texto]) => <button key={a} type="button" className={a === accion ? 'activo' : ''} aria-pressed={a === accion} onClick={() => setAccion(a)}>{texto}</button>)}
           </div>
         </div>
         <div className="cambio-fila fila-titulos">
           <span><button type="button" className="titulo-orden activo" data-accion="ordenar-cambios" title="Cambiar el orden" onClick={() => setAntiguos(!antiguos)}>FECHA {antiguos ? '↑' : '↓'}</button></span>
-          <span>QUÉ HIZO</span><span>NIÑO</span><span>RESPONSABLE</span>
+          <span>ACCIÓN</span><span>NIÑO</span><span>RESPONSABLE</span>
         </div>
         {pagina.visibles.map(c => (
           <div key={c._id} className="cambio-fila">
             <span className="cambio-fecha">{fechaHora(c.fecha)}</span>
             <QueCambio c={c} />
-            <span className="cambio-nino">{nombres.has(c.residente_id) ? <button type="button" className="link" data-accion="ver-expediente" onClick={() => { irA('Historial clínico'); verFicha(c.residente_id); }}>{nombres.get(c.residente_id)}</button> : 'Ya no está en la lista'}</span>
+            <span className="cambio-nino">{nombres.has(c.residente_id) ? <button type="button" className="link" data-accion="ver-expediente" onClick={() => { irA('Historial clínico'); verFicha(c.residente_id); }}>{nombres.get(c.residente_id)}</button> : 'Niño retirado'}</span>
             <span className="cambio-quien">{c.quien || 'Sin nombre'}</span>
           </div>
         ))}
-        {!lista.length && <div className="vacio">{cambios.length ? 'Nada con esos filtros' : 'Todavía no hay cambios anotados'}</div>}
+        {!lista.length && <div className="vacio">{cambios.length ? 'Sin resultados' : 'No hay cambios registrados'}</div>}
         <Paginacion control={pagina.control} nombre="cambios" />
       </div>
     </>

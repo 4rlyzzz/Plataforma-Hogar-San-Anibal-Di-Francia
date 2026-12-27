@@ -53,7 +53,8 @@ export const tiposEnfermedad = [
   ['Vista y oído', 'ojos y oídos', 'celeste', ['Miopía', 'Astigmatismo', 'Estrabismo', 'Hipoacusia', 'Otitis']],
   ['Otra', 'ninguna de estas', 'gris', []],
 ];
-export const estadosEnfermedad = ['La tiene ahora', 'Controlada', 'En estudio', 'Ya se curó'];
+const estadosDeAntes = { 'La tiene ahora': 'Activa', 'Ya se curó': 'Resuelta' };
+export const estadosEnfermedad = ['Activa', 'Controlada', 'En estudio', 'Resuelta'];
 
 // 'asma bronquial' -> 'Respiratoria'; '' si no se conoce
 export function tipoDe(nombre) {
@@ -62,9 +63,9 @@ export function tipoDe(nombre) {
 }
 export const colorTipo = tipo => tiposEnfermedad.find(([t]) => t === tipo)?.[2] ?? 'gris';
 
-// 'La tiene ahora · Desde: los 3 años'; si ya se curo, solo cuando fue
+// 'Activa · Desde: los 3 años'; si ya se curo, solo cuando fue
 export const resumenEnfermedad = x => {
-  const desde = x.desde && (x.estado === 'Ya se curó' ? x.desde : `Desde: ${x.desde[0].toLowerCase()}${x.desde.slice(1)}`);
+  const desde = x.desde && (x.estado === 'Resuelta' ? x.desde : `Desde: ${x.desde[0].toLowerCase()}${x.desde.slice(1)}`);
   return [x.estado, desde].filter(Boolean).join(' · ');
 };
 
@@ -123,8 +124,8 @@ export function fichaDesdeDoc(doc) {
     sexo: doc.sexo || '',
     dni: doc.dni || '',
     notas: doc.notas || '',
-    // las de antes no tenian tipo
-    enfermedades: (doc.enfermedades ?? []).map(e => ({ ...e, tipo: e.tipo ?? tipoDe(e.nombre) })),
+    // las de antes no tenian tipo y su estado se llamaba distinto
+    enfermedades: (doc.enfermedades ?? []).map(e => ({ ...e, tipo: e.tipo ?? tipoDe(e.nombre), estado: estadosDeAntes[e.estado] ?? e.estado })),
     terapias: doc.terapias ?? [],
     // la mas nueva primero
     vacunas: [...(doc.vacunas ?? [])].sort((a, b) => b.fecha.localeCompare(a.fecha)),
@@ -213,6 +214,13 @@ export function textoEdad(nacimiento, hoy) {
 
 export const todasLasAlergias = ficha => [...(ficha?.alergias ?? []), ...(ficha?.otrasAlergias ?? [])];
 
+// en la lista de niños: todas las de medicamentos (no se esconde ninguna) y cuantas mas tiene
+export function resumenAlergias(ficha) {
+  const todas = todasLasAlergias(ficha);
+  const seVen = ficha?.alergias?.length || (todas.length > 3 ? 2 : todas.length);
+  return todas.slice(0, seVen).join(', ') + (todas.length > seVen ? ` y ${todas.length - seVen} más` : '');
+}
+
 // 'tiene', 'ninguna' o 'falta' (todavia no se pregunto)
 export function estadoAlergias(ficha) {
   if (todasLasAlergias(ficha).length) return 'tiene';
@@ -249,10 +257,10 @@ export const registroDesdeDoc = doc => ({
 // que fue cada atencion: [clase, titulo del motivo, ejemplo, titulo de lo que paso]
 // una ida al hospital puede ser varias a la vez; los titulos son los de la ultima de esta lista que se marco
 export const clasesAtencion = [
-  ['Consulta', 'MOTIVO', 'Control mensual', 'LO QUE ENCONTRÓ EL DOCTOR'],
-  ['Emergencia', 'QUÉ TUVO', 'Fiebre muy alta', 'QUÉ LE HICIERON'],
-  ['Hospitalización', 'POR QUÉ SE QUEDÓ INTERNADO', 'Neumonía', 'QUÉ LE HICIERON'],
-  ['Operación', 'DE QUÉ LO OPERARON', 'Apendicitis', 'CÓMO SALIÓ LA OPERACIÓN'],
+  ['Consulta', 'MOTIVO', 'Control mensual', 'HALLAZGOS'],
+  ['Emergencia', 'MOTIVO DE LA EMERGENCIA', 'Fiebre muy alta', 'ATENCIÓN RECIBIDA'],
+  ['Hospitalización', 'MOTIVO DE HOSPITALIZACIÓN', 'Neumonía', 'ATENCIÓN RECIBIDA'],
+  ['Operación', 'OPERACIÓN REALIZADA', 'Apendicitis', 'RESULTADO DE LA OPERACIÓN'],
 ];
 export const titulosAtencion = clases => clasesAtencion.findLast(([c]) => clases.includes(c)) ?? clasesAtencion[0];
 
