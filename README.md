@@ -1,8 +1,16 @@
-# Hogar-San-Anibal-Di-Francia
+# Plataforma Hogar San Aníbal Di Francia
 
-Sistema de software para la gestión de inventario del Hogar San Aníbal Di Francia, proyecto para el curso Computación en la Sociedad CCOMP8-1.
+Plataforma web del Hogar San Aníbal Di Francia. Reúne en un solo lugar el inventario del hogar y el historial clínico de los niños.
 
-El proyecto utiliza un frontend con React + Vite (npm), un backend con Django y CouchDB como base de datos.
+| Parte | Qué incluye |
+|---|---|
+| **Inventario** | Alimentos, Salud, Higiene, Limpieza, Ropería y Merchandising: ingresos, salidas, lotes, vencimientos, alertas, donadores, proveedores y compradores |
+| **Clínico** | Ficha de cada niño, atenciones, medicamentos, signos vitales, agenda médica, control de deposiciones y registro de cambios |
+| **Reportes** | Descargas en Excel y PDF |
+
+Funciona en computadora y celular. Usa React + Vite en el frontend, Django en el backend y CouchDB como base de datos.
+
+> **Origen:** el inventario lo desarrolló un equipo para el curso Computación en la Sociedad CCOMP8-1, en [Hogar-San-Anibal-Di-Francia](https://github.com/4rlyzzz/Hogar-San-Anibal-Di-Francia). Este repositorio parte de ese trabajo y le agrega el historial clínico.
 
 ## 1. Requisitos
 
@@ -77,9 +85,9 @@ python manage.py crear_usuario
 
 Su área queda como *Dirección*; para otra: `python manage.py crear_usuario --area Secretaría`. Los demás usuarios se agregan desde la app, en la pestaña **Usuarios**. Cada cuenta tiene un **área** (Cocina, Secretaría, Voluntario...) que se elige al crearla y se puede cambiar después.
 
-> **Datos de prueba (opcional):** si tu base no tiene productos y quieres probar con algo realista, ejecuta `python manage.py datos_prueba --clave <contraseña>`. Crea productos, donadores, proveedores, compradores, un equipo de usuarios de prueba (todos con esa contraseña) y movimientos de las últimas 8 semanas.
+> **Datos de prueba (opcional):** si tu base no tiene productos y quieres probar con algo realista, ejecuta `python manage.py datos_prueba --clave <contraseña>`. Crea productos, donadores, proveedores, compradores, usuarios de prueba (todos con esa contraseña), movimientos de las últimas 8 semanas y fichas clínicas de niños inventados.
 
-> **Misma base para todo el equipo (manual, fotos, pruebas):** `python manage.py datos_prueba --reiniciar` **borra los datos de tu base local** y la deja igual que la de los demás: los datos de prueba y las cuentas del equipo (`neymi` y `luigi`), con los movimientos registrados a nombre de ellos. Las contraseñas **no están en el repositorio**: pídelas al equipo y agrégalas a tu `backend/.env` en una línea `CLAVES_EQUIPO=neymi:<clave>,luigi:<clave>`. Solo funciona con `DEBUG=True` en tu `backend/.env`: en Railway se niega y no borra nada.
+> **Empezar de cero en tu PC:** `python manage.py datos_prueba --reiniciar` **borra los datos de tu base local** y vuelve a cargar los de prueba, con las cuentas `neymi` y `luigi`. Sus contraseñas se ponen antes en `backend/.env`, en una línea `CLAVES_EQUIPO=neymi:<clave>,luigi:<clave>`. Solo funciona con `DEBUG=True`: en Railway se niega y no borra nada.
 
 Para inicializar el servicio Django ejecutar (**1ra terminal**):
 
@@ -147,7 +155,7 @@ Para saber si funciona, mira la terminal de Django al dictar:
 - `respondio 404` → el nombre del modelo no existe: cópialo exacto de la página del proveedor.
 - `respondio 400` → ese modelo no acepta `reasoning_effort`: pon `IA_1_REASONING=` vacío (con el número de ese proveedor).
 
-> **Nota:** las claves van solo en `backend/.env` (o en las variables de Railway), nunca en el repositorio ni en el chat del grupo.
+> **Nota:** las claves van solo en `backend/.env` (o en las variables de Railway), nunca en el repositorio.
 
 ## 6. Actualizar después de un pull
 
@@ -178,7 +186,7 @@ Antes de subir cambios (o después de un pull), revisa que todo lo que ya funcio
 .\couchDB\pruebas.ps1
 ```
 
-Ejecuta, en orden: la revisión de Django, las pruebas del backend (login, sesiones, inventario, movimientos de stock, donadores, usuarios y comandos), las pruebas de la lógica del frontend (validaciones, lotes, alertas, filtros, historial y dictado), el lint y el build. Al final muestra un resumen; si algo falla, termina con error y dice qué paso falló.
+Ejecuta, en orden: la revisión de Django, las pruebas del backend (login, sesiones, inventario, movimientos de stock, donadores, usuarios, historial clínico, deposiciones, respaldos y comandos), las pruebas de la lógica del frontend (validaciones, lotes, alertas, filtros, movimientos, dictado, historial clínico y descargas), el lint y el build. Al final muestra un resumen; si algo falla, termina con error y dice qué paso falló.
 
 - No necesita CouchDB encendido ni toca la base real: el backend se prueba con una CouchDB falsa en memoria.
 - Sí necesita el `backend/.env` con `SECRET_KEY` (sección 3); sin él falla en el primer paso.
@@ -195,17 +203,39 @@ Además de los inventarios del hogar, la sección **Merchandising** lleva lo que
 - **Hecho en el hogar**: lo elaboran los chicos. *General* (rosarios, tazas, llaveros…) o *Alimentos* (con presentación y si es perecible). No tiene proveedor: el ingreso anota el taller y, si se quiere, el costo de materiales.
 - **Promocionales**: lo que se manda a hacer con un proveedor. *General* o *Prendas*: cada talla y color es un producto distinto.
 
-En Merchandising la salida es una **venta**: el precio se autocompleta (con el descuento si llega a la cantidad mínima) y se puede cambiar. Se elige si lleva **IGV** (le suma el 18% al total) y se anota el comprador, el medio de pago y el comprobante. Proveedores y compradores tienen sus pestañas, como Donadores. Todo queda en el Historial, se filtra y se descarga en Excel.
+En Merchandising la salida es una **venta**: el precio se autocompleta (con el descuento si llega a la cantidad mínima) y se puede cambiar. Se elige si lleva **IGV** (le suma el 18% al total) y se anota el comprador, el medio de pago y el comprobante. Proveedores y compradores tienen sus pestañas, como Donadores. Todo queda en **Movimientos**, se filtra y se descarga en Excel.
 
 Los productos nuevos de Merchandising se crean igual que los demás: **+ → Registrar ingreso → Crear producto nuevo → Merchandising**. El precio se cambia después desde el detalle del producto (**Editar precio y datos**).
 
 ### Subcategorías, Tallas y registros a medias
 
-- **Alimentos** (Secos, Desayunos y cereales, Lácteos y huevos, Conservas, Condimentos y Frescos), **Higiene** (Mayor frecuencia, Higiene corporal y Cuidado de la piel) y **Salud** (Medicamentos y Farmacia) tienen subcategorías, como en el folleto de necesidades del hogar. Al crear un producto se elige la suya; los productos de antes aparecen en **Sin subcategoría** y se les pone desde su detalle (**Editar stock mínimo y subcategoría**). Se filtran con las pestañas de cada inventario y en el Historial.
+- **Alimentos** (Secos, Desayunos y cereales, Lácteos y huevos, Conservas, Condimentos y Frescos), **Higiene** (Mayor frecuencia, Higiene corporal y Cuidado de la piel) y **Salud** (Medicamentos y Farmacia) tienen subcategorías, como en el folleto de necesidades del hogar. Al crear un producto se elige la suya; los productos de antes aparecen en **Sin subcategoría** y se les pone desde su detalle (**Editar stock mínimo y subcategoría**). Se filtran con las pestañas de cada inventario y en Movimientos.
 - **Ropería > Tallas** guarda la talla de polo, pantalón y calzado de cada uno, y si quiere, el tipo de pantalón (buzo, overol…) y de calzado (botines de caña alta…). También cuántas prendas tiene: sube sola cuando se le entrega ropa y se puede corregir a mano. **¿Qué falta?** pide lo que le falta a cada uno para llegar al **mínimo por niño** (lo cambia un administrador ahí mismo). Lo que no es polo, pantalón ni calzado (frazadas, toallas, medias…) se registra con **Otro**: se escribe qué es y, si hace falta, su talla o tamaño.
 - Un registro que queda a medias (la lista y la ventana abierta, con lo escrito) se guarda en ese navegador para esa cuenta: al volver a entrar sigue donde se dejó, en la pestaña donde se empezó. Se borra al confirmar o descartar la lista.
 
-## 9. Detener o iniciar CouchDB
+## 9. Historial clínico
+
+- **Niños:** la lista con sus alergias, enfermedades y próxima cita. Al abrir uno se ve su ficha: datos personales y documentos, alergias, enfermedades, atenciones, medicamentos, signos vitales, convulsiones, terapias, vacunas y antecedentes familiares. Se pueden adjuntar fotos y PDF.
+- **Agenda médica:** el calendario de citas. Las que ya pasaron se confirman: asistió, se reprogramó o se canceló.
+- **Deposiciones:** el control diario de Angelitos y Franciscos, con detalle opcional. La hoja del mes se descarga para imprimir.
+- **Cambios clínicos:** quién agregó, cambió o borró algo, y cuándo.
+- **Descargas:** en la ficha se elige PDF o Excel y qué partes incluir. Las alergias van siempre.
+
+## 10. Áreas y accesos
+
+El acceso a lo clínico depende del **área** de la cuenta. Un administrador siempre lo ve.
+
+| Área | Inventario | Clínico | Barra del celular |
+|---|---|---|---|
+| Asistencia social y Dirección | Sí | Sí | Inicio, Niños, Agenda, Más |
+| Medicina | Sí | Sí | Inicio, Movimientos, Alertas, Más |
+| Cocina, Limpieza y las demás | Sí | No | Inicio, Movimientos, Alertas, Más |
+
+Las alertas se abren en el inventario del área (Medicina en Salud, Cocina en Alimentos). Si ahí no hay nada pendiente, se muestran todas.
+
+> **Datos de los niños:** son información médica de menores. No subas al repositorio datos, fotos ni capturas reales; para probar usa los datos de prueba.
+
+## 11. Detener o iniciar CouchDB
 
 Para detener o iniciar el servicio de CouchDB en Windows, abre una terminal como administrador y ejecutar, según corresponda:
 
