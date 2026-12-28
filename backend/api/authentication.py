@@ -11,7 +11,7 @@ CACHE_SEGUNDOS = 30
 
 
 # las areas que ven el historial clinico (igual que en frontend/src/acciones.js)
-AREAS_CLINICAS = ('direccion', 'asistencia-social', 'asistenta-social', 'asistente-social', 'medicina')
+AREAS_CLINICAS = ('direccion', 'asistencia-social', 'asistenta-social', 'asistente-social', 'medicina', 'desarrollo')
 
 
 class ServicioNoDisponible(APIException):
@@ -31,11 +31,10 @@ class IsAdminRole(BasePermission):
 
 
 class VeClinico(BasePermission):
-    """Historial clínico: administradores y las áreas de Dirección, Asistencia social y Medicina."""
+    """Historial clínico: solo las áreas de Dirección, Asistencia social, Medicina y Desarrollo (el rol no cuenta)."""
     def has_permission(self, request, view):
         usuario = request.user
-        return bool(usuario and usuario.is_authenticated and (
-            getattr(usuario, 'rol', None) == 'Administrador' or slug(getattr(usuario, 'area', '')) in AREAS_CLINICAS))
+        return bool(usuario and usuario.is_authenticated and slug(getattr(usuario, 'area', '')) in AREAS_CLINICAS)
 
 
 class CouchDBUser:
