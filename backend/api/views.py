@@ -23,7 +23,7 @@ from .couchdb_service import (
     slug,
 )
 from .authentication import IsAdminRole
-from . import categorias, merch
+from . import categorias, clinica, merch
 
 # Hash de relleno: se usa cuando el usuario no existe para que la respuesta
 # tarde lo mismo y no se pueda averiguar qué usuarios existen por el tiempo.
@@ -871,12 +871,33 @@ class ResidenteDetailView(APIView):
         data, status_code = actualizar_con_reintento(doc_id, 'residente', cambiar)
         return Response(data, status=status_code)
 
+    def patch(self, request, doc_id):
+        """Solo el nombre y el grupo (desde el historial clínico): las tallas no se tocan."""
+        try:
+            datos = _residente_desde(request.data)
+        except DatoInvalido as e:
+            return Response({'error': str(e)}, status=400)
+        cambios = {c: datos[c] for c in ('nombre', 'apellidos', 'casa')}
+        repetido = _residente_repetido(cambios, excepto=doc_id)
+        if repetido is False:
+            return Response({'error': 'Error al consultar la base de datos'}, status=503)
+        if repetido:
+            return Response({'error': f"{_completo(cambios)} ya está en {cambios['casa']}"}, status=409)
+        data, status_code = actualizar_con_reintento(doc_id, 'residente', lambda doc: cambios)
+        return Response(data, status=status_code)
+
     def delete(self, request, doc_id):
         if getattr(request.user, 'rol', None) != 'Administrador':
             return Response({'error': 'Solo administradores pueden quitar a alguien de Tallas'}, status=403)
         rev = request.query_params.get('_rev') or request.data.get('_rev')
         if not rev:
             return Response({'error': "Se requiere '_rev' para eliminar"}, status=400)
+        # sin el niño, su historial clinico quedaria sin dueño
+        con_historial = clinica.tiene_historial(doc_id)
+        if con_historial is None:
+            return Response({'error': 'Error al consultar la base de datos'}, status=503)
+        if con_historial:
+            return Response({'error': 'Tiene historial clínico: no se puede quitar'}, status=409)
         data, status_code = delete_document(doc_id, rev, 'residente')
         return Response(data, status=status_code)
 

@@ -1,0 +1,672 @@
+/* historial clínico y agenda médica */
+.sin-dato { color: #7c8b86; font-weight: 500; }
+.parrafo { white-space: pre-line; line-height: 1.55; }
+
+.avatar-nino {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: #dcefe7;
+  color: #1f7355;
+  font-weight: 700;
+  font-size: 13px;
+}
+.avatar-nino.grande { width: 60px; height: 60px; font-size: 20px; }
+
+/* ---------- lista ---------- */
+.clinica-resumen { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.clinica-resumen button { display: flex; align-items: center; gap: 9px; min-height: 44px; padding: 6px 16px 6px 7px; border: 1px solid #e5eae8; border-radius: 12px; background: #fff; color: inherit; font-weight: 700; font-size: 13px; text-align: left; }
+.clinica-resumen button:hover:enabled { background: #f7faf9; }
+.clinica-resumen button:disabled { opacity: 0.6; cursor: default; }
+.clinica-resumen .elegido, .clinica-resumen .elegido:hover:enabled { border-color: #1f7f5f; background: #eaf5f0; }
+.clinica-resumen b { display: grid; place-items: center; flex: none; min-width: 30px; height: 30px; border-radius: 8px; font-weight: 800; font-size: 14px; }
+
+.clinica-fila {
+  display: grid;
+  grid-template-columns: 1.4fr 1.3fr 1.5fr 0.9fr;
+  gap: 14px;
+  align-items: center;
+  padding: 12px 20px;
+  font-size: 13px;
+}
+.clinica-fila.fila-titulos { padding-block: 11px; font-size: 11px; }
+.clinica-fila small { display: block; margin-top: 2px; color: #7c8b86; font-weight: 500; font-size: 12px; }
+.clinica-fila .pastilla { display: inline-block; }
+.clinica-nino { display: flex; align-items: center; gap: 12px; }
+.clinica-diagnosticos { color: #54635e; }
+.en-celular { display: none; }
+
+/* ---------- expediente ---------- */
+.expediente-barra {
+  position: sticky;
+  top: 72px;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+  padding: 10px 14px;
+  border: 1px solid #e5eae8;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 6px 18px -12px rgba(23, 33, 31, 0.35);
+}
+.expediente-nombre { flex: 1; min-width: 0; }
+.expediente-nombre h1 { font-size: 17px; line-height: 1.25; }
+.expediente-nombre small { color: #7c8b86; font-size: 12px; }
+.expediente-alergias { max-width: 42%; padding: 8px 14px; border-radius: 12px; font-weight: 600; font-size: 13px; }
+.expediente-alergias b { margin-right: 6px; font-size: 11px; }
+.expediente-barra .btn { flex: none; }
+/* no ocupa sitio: al salir no mueve la pagina */
+.barra-al-bajar { position: sticky; top: 72px; z-index: 6; height: 0; }
+.expediente-arriba { display: flex; align-items: center; justify-content: space-between; margin: -10px 0 10px; }
+.expediente-arriba { gap: 8px; }
+.expediente-arriba .btn-descargar { min-height: 38px; margin-left: auto; }
+.expediente-arriba .btn-descargar, [data-accion="descargar-ninos"].btn-descargar { border-color: #cfdcd7; background: #fff; color: #1f7355; }
+.expediente-arriba .btn-descargar:hover, [data-accion="descargar-ninos"].btn-descargar:hover { background: #f0f6f3; }
+.expediente-arriba .btn-volver { width: 38px; height: 38px; }
+.expediente-arriba .btn { flex: none; min-height: 38px; padding-block: 0; }
+.partes-celular { display: flex; gap: 6px; overflow-x: auto; margin: 0 -16px 12px; padding: 2px 16px; scrollbar-width: none; }
+.partes-celular button { flex: none; min-height: 40px; padding: 0 14px; border: 1px solid #e0e7e4; border-radius: 10px; background: #fff; color: #54635e; font-weight: 600; font-size: 13px; }
+.partes-celular .activo { border-color: #1f7f5f; background: #1f7f5f; color: #fff; }
+
+.expediente {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.55fr) minmax(0, 1.1fr);
+  gap: 16px;
+}
+.expediente-columna { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+/* con 3 columnas, todas terminan a la misma altura */
+.expediente.en-3 > .expediente-columna > :last-child { flex: 1 0 auto; }
+/* crece hasta donde llega la columna de al lado */
+.antecedentes-pestanas { flex: 1 0 auto; }
+
+.cuadro-clinico {
+  min-width: 0;
+  padding: 16px 18px;
+  border: 1px solid #e5eae8;
+  border-radius: 16px;
+  background: #fff;
+  font-size: 13px;
+}
+.cuadro-clinico > header { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+.cuadro-clinico h2 { font-size: 14px; }
+.cuadro-clinico > header small { color: #7c8b86; }
+.cuadro-subtitulo { margin: 0 0 8px; color: #6b7a75; font-size: 12px; }
+* + .cuadro-subtitulo { margin-top: 16px; }
+header + .cuadro-subtitulo { margin-top: 0; }
+.lista-mes h3 { margin: 0 0 8px; color: #1f7355; font-size: 13px; }
+.cuadro-pie { display: block; margin: 12px 0 0; }
+
+/* ---------- antecedentes en pestañas ---------- */
+.antecedentes-pestanas { display: flex; flex-direction: column; }
+.pestanas { display: flex; justify-content: space-between; gap: 0 8px; margin-top: 14px; border-bottom: 1px solid #e5eae8; }
+.antecedentes-pestanas { container-type: inline-size; }
+/* siempre en una fila: si no entran, se van los numeros */
+@container (max-width: 578px) { .pestanas small { display: none; } }
+@container (max-width: 515px) { .pestanas { gap: 0 4px; } .antecedentes-pestanas .pestanas button { font-size: 11.5px; letter-spacing: -0.2px; } }
+@container (max-width: 415px) { .pestanas { flex-wrap: wrap; justify-content: flex-start; gap: 0 14px; } }
+.pestanas button { min-height: 40px; margin-bottom: -1px; padding: 0 1px; border: 0; border-bottom: 2px solid transparent; background: none; color: #54635e; font-weight: 600; font-size: 13px; white-space: nowrap; }
+.pestanas button:hover { color: #1f7355; }
+.pestanas .activo { border-color: #1f7f5f; color: #1f7355; font-weight: 700; }
+/* si la columna de al lado es mas larga, las filas se reparten el alto */
+.cuadro-signos { display: flex; flex-direction: column; }
+.cuadro-signos .signo { display: flex; flex: 1 0 auto; flex-direction: column; justify-content: center; }
+.cuadro-signos .cuadro-pie { align-self: flex-start; }
+.pestanas small { font-size: 11.5px; opacity: 0.8; }
+.agregar-tema { align-self: flex-end; margin: 10px 0 4px; padding: 0; }
+/* no cuenta para el alto de la columna: llena lo que sobra */
+.lista-paginas { flex: 1 1 330px; min-height: 330px; height: 0; overflow-y: auto; }
+.lista-paginas .fila-corta { align-items: center; min-height: 40px; padding: 4px 0; }
+.lista-paginas .visto { margin: 0; }
+.lista-flechas { display: flex; align-items: center; gap: 8px; min-height: 36px; margin-top: 8px; color: #6b7a75; }
+.lista-flechas > span { flex: 1; }
+.lista-flechas .link { margin: 0 6px 0 0; padding: 0; }
+.lista-flechas .btn-volver { width: 36px; height: 36px; font-size: 18px; line-height: 1; }
+.lista-flechas .btn-volver:disabled { opacity: 0.35; cursor: default; }
+.lista-flechas:empty { display: none; }
+
+.perfil-nino { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; }
+.perfil-nino b { font-size: 15px; }
+.perfil-nino small { display: block; margin-top: 3px; color: #7c8b86; font-size: 12px; }
+.ficha-datos { display: grid; gap: 9px; margin: 0; }
+.ficha-datos > div { display: grid; grid-template-columns: 84px 1fr; gap: 10px; }
+.ficha-datos > .solo-celular { display: none; }
+.ficha-datos .alergias-tiene { color: #b93636; }
+.ficha-datos .alergias-falta { color: #b4691f; }
+.ficha-datos dt { color: #7c8b86; font-size: 12px; }
+.ficha-datos dd { margin: 0; font-weight: 600; }
+.ficha-datos dd small { display: block; margin-top: 4px; font-weight: 500; font-size: 12px; }
+.ficha-datos .pastilla { display: inline-block; padding: 2px 8px; }
+
+
+/* ---------- signos ---------- */
+.signo + .signo { border-top: 1px solid #f0f4f2; }
+.signo button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 7px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  font-size: 13px;
+}
+.signo button:disabled { cursor: default; }
+.signo button:disabled .signo-flecha { visibility: hidden; }
+.signo button > span:first-of-type { flex: 1; }
+.signo small { display: block; color: #7c8b86; font-size: 11px; }
+.signo svg:first-child { flex: none; color: #2f7fb5; }
+.signo-talla svg:first-child, .signo-imc svg:first-child { color: #6b4fc0; }
+.signo-temperatura svg:first-child { color: #b9691b; }
+.signo-presion svg:first-child, .signo-cardiaca svg:first-child { color: #c1423c; }
+.signo-respiratoria svg:first-child, .signo-saturacion svg:first-child { color: #1d8291; }
+.signo-valor { white-space: nowrap; color: #54635e; font-size: 12px; }
+.signo-valor b { color: #17211f; font-size: 14px; }
+.signo-flecha { flex: none; color: #7c8b86; transition: transform 0.15s; }
+.signo button[aria-expanded="true"] .signo-flecha { transform: rotate(180deg); }
+.signo ul { margin: 0 0 10px 28px; padding: 8px 12px; border-radius: 10px; background: #f7faf9; list-style: none; font-size: 12px; }
+.signo li { display: flex; justify-content: space-between; padding: 3px 0; }
+
+/* ---------- antecedentes ---------- */
+.antecedentes-parte + .antecedentes-parte { margin-top: 14px; padding-top: 12px; border-top: 1px solid #f0f4f2; }
+.antecedentes-parte > header { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
+.antecedentes-parte h3 { display: flex; align-items: center; gap: 8px; margin: 0; color: #1f7355; font-size: 13px; }
+.antecedentes-parte h3 svg { flex: none; }
+.antecedentes-parte .link { margin: 0; padding: 0; text-align: left; }
+.caja-alergias { display: flex; flex-wrap: wrap; gap: 8px 30px; padding: 12px 14px; border-radius: 10px; }
+.caja-alergias ul { margin: 4px 0 0; padding-left: 18px; }
+.diagnosticos { display: flex; flex-wrap: wrap; gap: 6px; }
+.filas-cortas { margin: 0; padding: 0; list-style: none; }
+.filas-cortas li + li { border-top: 1px solid #f0f4f2; }
+.fila-corta { display: grid; grid-template-columns: minmax(0, 1fr) 14px minmax(0, 1.5fr); gap: 12px; width: 100%; padding: 6px 0; border: 0; background: none; color: inherit; text-align: left; font-size: 13px; overflow-wrap: anywhere; }
+.fila-corta > span { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; color: #54635e; }
+.fila-corta .pastilla { padding: 2px 8px; }
+button.fila-corta:hover { background: #f7faf9; }
+button.fila-corta > b { color: #2a74ad; font-weight: 500; }
+.visto { margin-top: 2px; color: #1f7f5f; }
+.visto.gris { background: none; color: #a3b0ab; }
+.antecedentes-parte .ver-todas { margin-top: 6px; }
+.sin-mas-datos { margin: 0; color: #6b7a75; font-size: 13px; }
+.consulta-detalle:empty { display: none; }
+.consulta-detalle .si-se-pone-mal { padding: 10px 14px; border-radius: 10px; background: #fdf3e4; }
+.consulta-detalle .si-se-pone-mal h3 { color: #a5641a; }
+
+.registro-fila {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 14px;
+  width: 100%;
+  padding: 8px 12px;
+  border: 1px solid #edf1ef;
+  border-radius: 12px;
+  background: #fff;
+  color: inherit;
+  text-align: left;
+  font-size: 13px;
+}
+.registro-fila + .registro-fila { margin-top: 6px; }
+.registro-fila:hover, .consulta-tarjeta:hover { border-color: #a9dcc6; background: #f9fcfb; }
+.registro-fila small { display: block; margin-top: 2px; color: #7c8b86; font-size: 12px; }
+.registro-fila > span { flex: 1 1 165px; }
+.registro-fila > small { flex: none; margin: 0 0 0 auto; text-align: right; }
+.registro-fila em { display: block; margin-top: 3px; color: #b9691b; font-style: normal; }
+.registro-fila.pasado { opacity: 0.7; }
+.episodios-mes { margin-bottom: 10px; color: #54635e; }
+.episodios-mes b { color: #17211f; font-size: 18px; }
+
+/* ---------- consultas y citas ---------- */
+.consulta-tarjeta {
+  display: grid;
+  grid-template-columns: 54px 1fr;
+  width: 100%;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid #e5eae8;
+  border-left: 4px solid #1f7f5f;
+  border-radius: 12px;
+  background: #fff;
+  color: inherit;
+  text-align: left;
+  font-size: 13px;
+}
+.consulta-tarjeta.cita { border-left-color: #2f7fb5; }
+.consulta-tarjeta + .consulta-tarjeta { margin-top: 8px; }
+.consulta-tarjeta > span:last-child { align-self: center; padding: 8px 12px; border-left: 1px solid #f0f4f2; }
+.consulta-titulo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 10px; }
+.consulta-tarjeta small { display: block; margin-top: 2px; color: #7c8b86; font-size: 12px; }
+.consulta-tarjeta .consulta-recetas { color: #23698f; }
+.fecha-bloque { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 6px 0; text-transform: uppercase; font-weight: 700; font-size: 10px; line-height: 1.25; }
+.fecha-bloque b { font-size: 16px; line-height: 1.1; }
+.consulta-tarjeta .fecha-bloque small { margin-top: 0; font-weight: 500; font-size: 10px; }
+.sin-citas { display: flex; align-items: center; gap: 10px; color: #7c8b86; }
+
+/* ---------- ventanas ---------- */
+.grupo-campos { min-width: 0; margin: 0; padding: 8px 14px 14px; border: 1px solid #e5eae8; border-radius: 14px; }
+.grupo-campos legend { padding: 0 6px; color: #1f7355; font-weight: 700; font-size: 12px; }
+.signos-campos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; align-items: end; }
+.signos-campos label span { font-weight: 500; }
+.consulta-alergias { padding: 11px 14px; border-radius: 12px; font-weight: 600; font-size: 13px; }
+.consulta-alergias b { margin-right: 6px; font-size: 11px; }
+.consulta-seccion { display: grid; gap: 12px; }
+.consulta-seccion + .consulta-seccion { padding-top: 16px; border-top: 1px solid #eef2f1; }
+.consulta-seccion h3 { display: flex; align-items: center; gap: 9px; margin: 0; font-size: 14px; }
+.consulta-seccion h3 span { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: #e6f5ee; color: #1f7355; font-size: 12px; }
+.consulta-seccion > .link { justify-self: start; margin: 0; }
+.receta-fila { display: grid; grid-template-columns: 1.5fr 1fr 1fr auto; gap: 10px; align-items: end; }
+.receta-fila .btn-cerrar { margin: 0 0 6px; }
+.receta-aviso { grid-column: 1 / -1; margin: -3px 0 6px; color: #54635e; font-size: 12.5px; }
+.receta-aviso b { color: #1f7355; }
+.consulta-detalle { display: grid; grid-template-columns: 1fr 1fr; gap: 18px 24px; font-size: 13px; }
+.consulta-detalle section { min-width: 0; }
+.consulta-detalle .ancho { grid-column: 1 / -1; }
+.consulta-detalle h3 { margin: 0 0 8px; color: #1f7355; font-size: 13px; }
+.consulta-signos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.consulta-signos > div { display: flex; align-items: center; gap: 9px; padding: 9px 11px; border: 1px solid #edf1ef; border-radius: 12px; }
+.consulta-signos svg { flex: none; color: #2f7fb5; }
+.consulta-signos .signo-talla svg, .consulta-signos .signo-imc svg { color: #6b4fc0; }
+.consulta-signos .signo-temperatura svg { color: #b9691b; }
+.consulta-signos .signo-presion svg, .consulta-signos .signo-cardiaca svg { color: #c1423c; }
+.consulta-signos .signo-respiratoria svg, .consulta-signos .signo-saturacion svg { color: #1d8291; }
+.consulta-signos span { color: #54635e; font-size: 12px; }
+.consulta-signos small { display: block; color: #6b7a75; font-size: 11px; }
+.consulta-signos b { color: #17211f; font-size: 16px; }
+.consulta-recetados { margin: 0; padding: 0; border: 1px solid #edf1ef; border-radius: 12px; list-style: none; }
+.consulta-recetados li { display: grid; grid-template-columns: 1.6fr 1fr 1fr; gap: 12px; padding: 10px 13px; }
+.consulta-recetados li + li { border-top: 1px solid #edf1ef; }
+.consulta-recetados span { color: #54635e; }
+.consulta-registro { color: #7c8b86; font-size: 12px; }
+.dosis-ahora { padding: 12px 16px; border-radius: 12px; background: #e6f5ee; color: #17614a; }
+.dosis-ahora small { display: block; font-size: 12px; }
+.dosis-ahora b { font-size: 17px; }
+.dosis-cambios { margin: 0; padding: 0; list-style: none; font-size: 13px; }
+.dosis-cambios li { display: grid; grid-template-columns: 100px minmax(0, 1fr); gap: 3px 12px; padding: 10px 0; border-top: 1px solid #f0f4f2; }
+.dosis-cambios small { grid-column: 2; color: #6b7a75; font-size: 12px; }
+.dosis-cambios s { color: #7c8b86; }
+
+.filas-ficha { display: grid; gap: 8px; }
+.fila-ficha { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) 36px; gap: 8px; align-items: start; }
+.de-3 .fila-ficha { grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.8fr) minmax(0, 1.1fr) 36px; }
+.fila-ficha[hidden] { display: none; }
+.fila-ficha.titulos { color: #6b7a75; font-weight: 600; font-size: 11px; }
+.fila-ficha .campo { margin: 0; }
+/* el titulo ya esta arriba; aqui queda para los lectores de pantalla */
+.fila-ficha .campo > label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.btn-borrar-fila { margin-top: 4px; display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 10px; background: none; color: #7c8b86; }
+.btn-borrar-fila:hover { background: #fdeeed; color: #c1423c; }
+.fila-quitada { padding: 9px 12px; border-radius: 10px; background: #fdf4f3; color: #54635e; font-size: 13px; }
+.fila-quitada .link { margin: 0 0 0 8px; padding: 0; }
+.filas-ficha > .link { justify-self: start; margin: 4px 0 0; padding: 0; }
+.familia { display: grid; gap: 8px; }
+.familia-fila { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1fr) minmax(0, 1.2fr); gap: 10px; align-items: center; font-size: 13px; }
+.familia-fila.titulos { color: #6b7a75; font-weight: 600; font-size: 11px; }
+.familia-fila > b { font-weight: 500; }
+.familia-fila.llena > b { color: #1f7355; font-weight: 700; }
+.familia-fila .campo { margin: 0; min-width: 0; }
+.familia-fila .campo > label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.familia > .link { justify-self: start; margin: 4px 0 0; padding: 0; }
+.solo-anio { margin-bottom: 12px; }
+.seccion-ayuda { margin: -4px 0 10px; color: #6b7a75; font-size: 12px; }
+.clases-atencion { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.clases-atencion button { min-height: 38px; padding: 0 14px; border: 1px solid #e0e7e4; border-radius: 10px; background: #fff; color: #54635e; font-weight: 600; font-size: 13px; }
+.clases-atencion button.activo { border-color: #1f7f5f; background: #1f7f5f; color: #fff; }
+.clases-de { display: flex; flex-wrap: wrap; gap: 5px; }
+.clases-de .pastilla { padding: 2px 8px; white-space: nowrap; }
+.modal-grande .modal-cuerpo { counter-reset: seccion; }
+.consulta-seccion h3 > span::before { counter-increment: seccion; content: counter(seccion); }
+.cantidad-unidad { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 8px; }
+
+/* ---------- agenda ---------- */
+.agenda { display: grid; grid-template-columns: minmax(300px, 380px) minmax(0, 1fr); gap: 16px; align-items: start; }
+.calendario-dias { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
+.calendario-dias small { padding: 6px 0; color: #7c8b86; font-weight: 600; font-size: 10px; }
+.calendario-dias button { position: relative; aspect-ratio: 1; padding: 0; border: 1px solid transparent; border-radius: 12px; background: none; color: inherit; font-weight: 600; font-size: 13px; }
+.calendario-dias button:hover { background: #f0f6f3; }
+.calendario-dias .otro-mes { color: #a3b0ab; }
+.calendario-dias .hoy { border-color: #1f7f5f; }
+.calendario-dias .elegido, .calendario-dias .elegido:hover { background: #1f7f5f; color: #fff; }
+.calendario-dias button span { position: absolute; top: 2px; right: 2px; min-width: 16px; padding: 1px 4px; border-radius: 9px; background: #2f7fb5; color: #fff; font-size: 10px; }
+.calendario-dias button:disabled, .calendario-grupos button:disabled { opacity: 0.35; cursor: default; }
+
+.cambio-dia, .cambio-abrir, .clinica-listas { display: none; }
+.cambio-fila { display: grid; grid-template-columns: 170px 2.4fr 1fr 1fr; gap: 14px; align-items: center; padding: 12px 20px; border-bottom: 1px solid #f2f5f4; font-size: 13px; }
+.cambio-fila.fila-titulos { padding-block: 11px; font-size: 11px; }
+.cambio-quien { min-width: 0; overflow-wrap: anywhere; font-weight: 600; }
+.cambio-fila .pastilla { display: inline-block; margin-right: 4px; }
+.cambio-fila .link { margin: 0; padding: 0; text-align: left; }
+.cambio-que > small { display: inline-block; margin-left: 4px; }
+.cambio-fila small, .cambio-fecha { color: #6b7a75; font-size: 12px; }
+.cambio-fila p { margin-top: 5px; color: #54635e; font-size: 12px; }
+
+/* campos de fecha y hora */
+.campo-hora { display: flex; align-items: center; gap: 6px; }
+.campo-hora input { width: 48px; padding-inline: 4px; text-align: center; }
+.campo-hora > div { display: flex; flex: none; padding: 3px; border: 1px solid #e4eae8; border-radius: 12px; background: #f1f5f4; }
+.campo-hora > div button { min-height: 36px; padding: 0 9px; border: 0; border-radius: 9px; background: none; color: #54635e; font-weight: 600; font-size: 12px; white-space: nowrap; }
+.campo-hora > div .activo { background: #1f7f5f; color: #fff; }
+.campo-hora .link { margin: 0; padding: 0 2px; }
+.campo-cuadro { position: relative; }
+.campo-cuadro input { width: 100%; padding-right: 40px; cursor: pointer; }
+.campo-cuadro input:disabled { cursor: default; }
+.campo-filtro .campo-cuadro { width: 100%; }
+.campo-cuadro svg { position: absolute; top: 50%; right: 13px; width: 18px; height: 18px; color: #1f7f5f; transform: translateY(-50%); pointer-events: none; }
+.cuadro-flotante { position: fixed; z-index: 100; width: 296px; padding: 14px; border: 1px solid #e5eae8; border-radius: 16px; background: #fff; box-shadow: 0 20px 44px -18px rgba(23, 33, 31, 0.4); font-size: 13px; }
+.cuadro-flotante header, .cuadro-flotante footer { display: flex; align-items: center; justify-content: space-between; }
+.cuadro-flotante header { margin-bottom: 8px; }
+.cuadro-flotante footer { margin-top: 10px; padding-top: 10px; border-top: 1px solid #f0f4f2; }
+.cuadro-flotante footer .link { margin: 0; }
+.cuadro-flotante footer .link:disabled { opacity: 0.35; }
+.calendario-titulo { padding: 6px 12px; border: 0; border-radius: 10px; background: none; color: inherit; font-weight: 700; font-size: 14px; }
+.calendario-titulo:hover { background: #f0f6f3; }
+.calendario-titulo span { color: #7c8b86; font-size: 11px; }
+.calendario-grupos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.calendario-grupos button { min-height: 34px; padding: 0; border: 0; border-radius: 10px; background: #f5f9f7; color: inherit; font-weight: 600; font-size: 13px; }
+.calendario-grupos button { min-height: 46px; }
+.calendario-grupos button:hover:enabled { background: #e3f0ea; }
+.calendario-grupos .elegido, .calendario-grupos .elegido:hover:enabled { background: #1f7f5f; color: #fff; }
+
+.agenda-cita { display: grid; grid-template-columns: 84px minmax(0, 1fr) auto auto; gap: 14px; align-items: center; padding: 12px 0; }
+.agenda-cita + .agenda-cita { border-top: 1px solid #f0f4f2; }
+.agenda-cita.cancelada { opacity: 0.6; }
+.agenda-hora { font-weight: 600; font-size: 12px; }
+.agenda-hora b { display: block; }
+.agenda-cita .link { display: block; margin: 0; padding: 0; font-weight: 700; font-size: 14px; }
+.agenda-cita small { display: block; margin-top: 2px; color: #7c8b86; font-size: 12px; }
+.agenda-cita .clases-de { align-items: center; margin: 4px 0 0; }
+.agenda-acciones { display: flex; gap: 8px; }
+.agenda-acciones .btn { white-space: nowrap; }
+
+@media (min-width: 768px) {
+  .modal-medio { width: 600px; }
+  .modal-consulta { width: min(720px, 100%); }
+  .modal-grande { width: min(860px, 100%); }
+}
+
+/* segun el ancho que queda para la ficha, no el de la pantalla: el menu puede estar abierto */
+.expediente-marco { container-type: inline-size; }
+.expediente.en-2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.expediente.en-1 { grid-template-columns: minmax(0, 1fr); }
+@container (max-width: 760px) {
+  .expediente-barra { flex-wrap: wrap; gap: 8px 10px; }
+  .expediente-alergias { order: 1; width: 100%; max-width: none; padding: 7px 12px; }
+}
+
+@container (max-width: 860px) {
+  .agenda { grid-template-columns: minmax(0, 1fr); }
+  /* en una columna, solo las primeras: las demas se ven en el calendario */
+  .agenda-lista > :nth-child(n + 7), .agenda header:has(+ .agenda-lista) small { display: none; }
+  .calendario .calendario-dias button { aspect-ratio: auto; height: 44px; }
+}
+
+/* la pagina queda quieta: las citas van en un solo cuadro que se desliza, con el titulo de cada parte siempre arriba */
+@container (min-width: 861px) {
+  .agenda { height: calc(100dvh - 188px); min-height: 380px; margin-bottom: -32px; }
+  .agenda > .expediente-columna { gap: 0; max-height: 100%; overflow-y: auto; border: 1px solid #e5eae8; border-radius: 16px; background: #fff; }
+  .agenda > .expediente-columna > section { flex: none; padding-top: 0; border: 0; border-radius: 0; box-shadow: none; }
+  .agenda > .expediente-columna > section + section { border-top: 1px solid #e5eae8; }
+  .agenda > .expediente-columna > section > header { position: sticky; top: 0; z-index: 1; margin-bottom: 0; padding: 16px 0 10px; border-bottom: 1px solid #f0f4f2; background: #fff; }
+}
+
+@media (max-width: 767px) {
+  /* titulo y botones en una fila; los avisos en otra, para que la lista empiece arriba */
+  .encabezado:has([data-accion="descargar-ninos"]) { display: flex; flex-flow: row nowrap; align-items: center; justify-content: space-between; gap: 8px; }
+  .encabezado:has([data-accion="descargar-ninos"]) .encabezado-derecha { flex: none; width: auto; margin: 0; }
+  .encabezado:has([data-accion="descargar-ninos"]) h1 { white-space: nowrap; }
+  .encabezado:has(> .encabezado-derecha > .descargar:only-child) { flex-direction: row; align-items: center; justify-content: space-between; }
+  .encabezado .descargar .btn-descargar-texto { display: inline; }
+  .encabezado [data-accion="agregar-nino"] { flex: none; width: auto; min-height: 40px; padding: 0 14px; }
+  /* los avisos y los grupos, en dos listas */
+  .clinica-resumen, .clinica-listas + .tallas-grupos { display: none; }
+  .clinica-listas { display: grid; flex: 1; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; gap: 8px; }
+  .clinica-listas .desplegable.desplegable-filtro { min-height: 40px; padding-inline: 10px; font-size: 13px; }
+  .clinica-nino small { white-space: nowrap; }
+  .consulta-detalle { grid-template-columns: minmax(0, 1fr); }
+  .consulta-signos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .consulta-recetados li { grid-template-columns: 1fr 1fr; gap: 3px 12px; }
+  .consulta-recetados b { grid-column: 1 / -1; }
+  /* como en Usuarios: el niño y su aviso arriba; lo que tiene y su cita abajo */
+  .clinica-fila { grid-template-columns: minmax(0, 1fr) auto; gap: 3px 12px; padding: 10px 14px; }
+  .clinica-alergias { justify-self: end; align-self: start; }
+  .clinica-diagnosticos { grid-column: 1; display: -webkit-box; overflow: hidden; margin-left: 50px; font-size: 12px; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+  .clinica-cita { grid-column: 2; align-self: start; font-size: 12px; text-align: right; }
+  .clinica-cita small, .en-ancho { display: none; }
+  .en-celular { display: inline; }
+  .clinica-fila.fila-titulos, .cambio-fila.fila-titulos, .clinica-fila > span:empty { display: none; }
+  /* se ve que se hizo y a que niño; lo demas sale al tocar. La fecha va una vez por dia */
+  .cambio-dia { display: block; padding: 9px 16px; border-bottom: 1px solid #f2f5f4; background: #f7faf9; color: #54635e; font-weight: 700; font-size: 12px; }
+  .cambio-fila:not(.fila-titulos) { position: relative; grid-template-columns: minmax(0, 1fr) auto 10px; gap: 2px 12px; padding: 10px 16px; }
+  .cambio-que { display: contents; }
+  .cambio-que > b { grid-area: 1 / 1; overflow: hidden; font-size: 14px; text-overflow: ellipsis; white-space: nowrap; }
+  .cambio-nino { grid-area: 2 / 1; }
+  .cambio-que .pastilla { grid-area: 1 / 2 / 3; margin: 0; }
+  .cambio-fila:not(.fila-titulos)::after { grid-area: 1 / 3 / 3; width: 7px; height: 7px; margin-top: -4px; border: solid #a3b0ab; border-width: 0 1.8px 1.8px 0; content: ''; transform: rotate(45deg); }
+  .cambio-abrir { position: absolute; z-index: 1; inset: 0; display: block; border: 0; background: none; }
+  .cambio-fila:not(.abierta) .cambio-nino .link { color: #6b7a75; font-weight: 500; }
+  .cambio-fila:not(.abierta) :is(p, small, .cambio-quien, .cambio-fecha) { display: none; }
+  /* abierta */
+  .cambio-fila.abierta { background: #f9fcfb; }
+  .cambio-fila.abierta::after { margin-top: 4px; transform: rotate(225deg); }
+  .abierta .cambio-que > b { white-space: normal; }
+  .abierta .link { position: relative; z-index: 2; }
+  .abierta .cambio-que > small { order: 1; grid-column: 1 / -1; margin: 6px 0 0; }
+  .abierta .cambio-que > small::first-letter { text-transform: uppercase; }
+  .abierta .cambio-que > p { order: 2; grid-column: 1 / -1; margin-top: 3px; font-size: 12.5px; }
+  .abierta .cambio-quien { order: 3; grid-column: 1; margin-top: 6px; color: #54635e; font-weight: 500; font-size: 12.5px; }
+  .abierta .cambio-quien::before { content: 'Por '; }
+  .abierta .cambio-fecha { order: 4; grid-column: 2 / -1; margin-top: 6px; text-align: right; }
+  /* la hora y la duracion no entran en media pantalla */
+  .dos-columnas > .campo:has(.campo-hora, .cantidad-unidad), .dos-columnas > .campo:has(+ .campo :is(.campo-hora, .cantidad-unidad)) { grid-column: 1 / -1; }
+
+  .expediente-barra { top: 70px; padding: 8px; }
+  .barra-al-bajar { top: 70px; }
+  .expediente-arriba { margin-top: 0; }
+  .ficha-datos > .solo-celular { display: grid; }
+  .expediente-alergias { display: none; }
+  .expediente-barra .avatar-nino { display: none; }
+  .expediente-nombre h1 { font-size: 15px; }
+  .expediente-barra .btn { padding: 10px 12px; font-size: 12px; }
+  .de-3 .fila-ficha { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr) 36px; }
+  .de-3 .fila-ficha > .campo:first-child { grid-column: 1 / -1; }
+  .de-3 .fila-ficha.titulos { display: none; }
+  .de-3 .fila-ficha:not(.titulos) { padding-bottom: 8px; border-bottom: 1px dashed #e0e7e4; }
+  .familia-fila { grid-template-columns: 1fr 1fr; padding-bottom: 10px; border-bottom: 1px dashed #e0e7e4; }
+  .familia-fila.titulos { display: none; }
+  .familia-fila > :first-child { grid-column: 1 / -1; }
+  .signos-campos { grid-template-columns: 1fr 1fr; }
+  .fila-ficha .campo-cuadro input { padding-right: 34px; font-size: 14px; }
+  .modal-grande .consulta-seccion:not(:has(#fecha, #proxima-fecha)) .dos-columnas { grid-template-columns: 1fr; }
+  .receta-fila { grid-template-columns: 1fr 1fr; padding-bottom: 12px; border-bottom: 1px dashed #e5eae8; }
+  .receta-fila .campo:first-child { grid-column: 1 / -1; }
+  .receta-fila .btn-cerrar { grid-column: 2; justify-self: end; margin: 0; }
+  .agenda-cita { grid-template-columns: 70px minmax(0, 1fr) auto; }
+  .agenda-acciones { grid-column: 2 / -1; }
+}
+
+/* ---------- inicio ---------- */
+.inicio-ninos { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 18px; margin-bottom: 18px; }
+.inicio-fila { display: grid; align-items: center; gap: 14px; width: 100%; min-height: 64px; padding: 10px 4px; border: 0; border-top: 1px solid #eef2f0; background: none; color: inherit; font-size: 14px; text-align: left; }
+.inicio-fila b, .inicio-fila small { display: block; }
+.inicio-fila small { margin-top: 2px; color: #6b7a75; font-size: 12.5px; }
+.por-hacer { grid-template-columns: 40px minmax(0, 1fr) auto; }
+.inicio-cita { grid-template-columns: 92px minmax(0, 1fr); }
+.inicio-cita:hover { background: #f7faf9; }
+.inicio-cita .es-hoy b { color: #1f7f5f; }
+.por-hacer .btn { flex: none; min-width: 104px; padding-inline: 14px; }
+@media (max-width: 1100px) { .inicio-ninos { grid-template-columns: minmax(0, 1fr); } }
+
+.inicio-recuadros { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.inicio-recuadros > .recuadro:nth-child(n) { grid-column: auto; }
+
+.inicio-pestanas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin-bottom: 18px; }
+.inicio-pestanas button { display: flex; align-items: center; gap: 12px; padding: 12px 20px; border: 1px solid #e5eae8; border-radius: 18px; background: #fff; color: inherit; text-align: left; box-shadow: 0 1px 2px rgba(23, 33, 31, 0.04); }
+.inicio-pestanas button:hover { border-color: #cfd9d6; }
+.inicio-pestanas b { display: block; font-weight: 700; font-size: 15px; }
+.inicio-pestanas small { color: #6b7a75; font-size: 12px; }
+/* la elegida, como en el menu */
+.inicio-pestanas [aria-pressed='true'] { border-color: #1f7f5f; background: #e6f5ee; }
+.inicio-pestanas [aria-pressed='true'] b { color: #1f7355; }
+.inicio-pestanas [aria-pressed='true'] .recuadro-icono { background: #fff; }
+.inicio-ninos .titulo-seccion > :last-child { margin-left: auto; }
+.inicio-ninos .titulo-seccion small { color: #6b7a75; font-size: 12px; }
+
+@media (max-width: 1100px) { .inicio-recuadros { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 767px) {
+  .inicio-pestanas { gap: 8px; margin-bottom: 12px; }
+  .inicio-pestanas button { gap: 9px; padding: 10px 11px; }
+  .inicio-pestanas .recuadro-icono { width: 34px; height: 34px; }
+  .inicio-pestanas b { font-size: 13.5px; line-height: 1.25; }
+  .inicio-pestanas small { display: none; }
+  .por-hacer { gap: 10px; }
+  .por-hacer .btn { min-width: 0; padding-inline: 11px; }
+}
+
+/* hojas antiguas */
+.elegir-hojas { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 14px; border: 1.5px dashed #bcd3ca; border-radius: 14px; background: #f9fcfb; cursor: pointer; }
+.elegir-hojas:hover, .elegir-hojas:focus-within { border-color: #1f7355; }
+.elegir-hojas input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.elegir-hojas b { color: #1f7355; font-size: 14px; }
+.elegir-hojas small { color: #7c8b86; font-weight: 400; font-size: 12px; letter-spacing: 0; text-transform: none; }
+.hojas-elegidas { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 12px; max-height: 360px; margin: 0 0 14px; padding: 2px; overflow-y: auto; list-style: none; }
+.hojas-elegidas li { position: relative; min-width: 0; }
+.hoja-mini { position: relative; display: grid; place-items: center; width: 100%; height: 150px; padding: 0; font: inherit; font-size: 13px; overflow: hidden; border: 1px solid #e2eae7; border-radius: 10px; background: #f5f8f7; color: #7c8b86; }
+button.hoja-mini:hover { border-color: #1f7355; }
+.hoja-mini img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
+/* sin clics: al tocarlo se ve en grande. Mas ancho, para esconder su barra */
+.hojas-elegidas .hoja-mini iframe { position: absolute; inset: 0; width: calc(100% + 18px); height: 100%; border: 0; pointer-events: none; }
+.hojas-elegidas > li > .btn-cerrar { position: absolute; top: 6px; right: 6px; background: #fff; }
+/* si es una sola, se ve mas grande */
+.hojas-elegidas li:only-child { grid-column: 1 / -1; }
+.hojas-elegidas li:only-child .hoja-mini { height: 240px; }
+.hojas-elegidas li:only-child img { object-fit: contain; }
+.fotos-chico .fotos-fila { display: flex; flex-wrap: wrap; gap: 8px; }
+.fotos-chico .elegir-hojas { flex: 1; min-height: 44px; padding: 0 10px; justify-content: center; border-radius: 12px; }
+.fotos-chico .hojas-elegidas { display: contents; }
+.fotos-chico .hojas-elegidas + .elegir-hojas { flex: none; width: 44px; padding: 0; }
+.fotos-chico .hojas-elegidas + .elegir-hojas b { font-size: 20px; line-height: 1; }
+.fotos-chico .hojas-elegidas li .hoja-mini { width: 44px; height: 44px; font-size: 11px; }
+.fotos-chico .hojas-elegidas .hoja-mini img { object-fit: cover; }
+.receta-opciones { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+.receta-opciones .link { margin: 0; }
+.fotos-chico .hoja-mini iframe { display: none; }
+.fotos-chico .hojas-elegidas > li > .btn-cerrar { top: -6px; right: -6px; width: 20px; height: 20px; min-width: 0; min-height: 0; padding: 0; border-radius: 50%; font-size: 12px; }
+.hoja-ver { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.hoja-foto { max-width: 100%; max-height: 62vh; border: 1px solid #e2eae7; border-radius: 10px; }
+.hoja-pdf { width: 100%; height: 62vh; border: 1px solid #e2eae7; border-radius: 10px; }
+.hoja-espera { padding: 60px 0; color: #7c8b86; }
+.hoja-pasar { display: flex; align-items: center; justify-content: flex-end; gap: 10px; color: #54635e; font-size: 13px; }
+@media (max-width: 767px) { .hoja-pdf, .hojas-elegidas .hoja-mini iframe, .visor iframe { display: none; } }
+.foto-dni { margin-left: 10px; font-size: 12.5px; }
+.referencia + .referencia { margin-top: 8px; }
+.dato-boton { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.dato-boton:hover { color: #1f7355; text-decoration: underline; }
+.visor { width: min(1100px, 94vw); height: 94vh; max-width: none; max-height: none; margin: auto; padding: 0; border: 0; border-radius: 18px; background: #fff; overflow: hidden; }
+.visor[open] { display: flex; flex-direction: column; }
+.visor::backdrop { background: rgb(20 35 30 / 60%); }
+.visor header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; border-bottom: 1px solid #edf2f0; }
+.visor header b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.visor header span { margin-left: auto; color: #6b7a75; font-size: 13px; }
+.visor-hoja { position: relative; display: flex; flex: 1; flex-direction: column; min-height: 0; }
+.visor .hoja-espera { margin: auto; }
+.visor .paginacion-flecha { position: absolute; top: calc(50% - 22px); left: 12px; width: 44px; height: 44px; box-shadow: 0 2px 10px rgb(20 35 30 / 18%); }
+.visor .paginacion-flecha:last-child { right: 24px; left: auto; }
+.visor iframe { flex: 1; width: 100%; border: 0; }
+.visor .btn { margin: auto; }
+.visor-foto { flex: 1; min-height: 0; overflow: auto; background: #f5f8f7; text-align: center; }
+.visor-foto img { max-width: 100%; }
+/* al ver una atencion, todas del mismo tamaño aunque haya una sola */
+.consulta-detalle .hojas-elegidas { display: flex; flex-wrap: wrap; margin: 0; }
+.consulta-detalle .hojas-elegidas li .hoja-mini { width: 110px; height: 110px; }
+.consulta-detalle .hojas-elegidas li img { object-fit: cover; }
+.consulta-recetados:empty { display: none; }
+.consulta-recetados + .hojas-elegidas { margin-top: 10px; }
+
+/* ---------- deposiciones ---------- */
+.control-barra { gap: 10px 16px; }
+.control-mes { display: flex; align-items: center; gap: 8px; }
+.control-mes h2 { min-width: 134px; font-size: 15px; text-align: center; }
+.control-situacion { margin-right: auto; color: #6b7a75; font-size: 12px; }
+.control-situacion .link { margin: 0; padding: 0; }
+.control-semanas { display: flex; gap: 4px; }
+.control-semanas button { min-height: 34px; padding: 0 12px; border: 0; border-radius: 10px; background: none; color: #6b7a75; font-weight: 600; font-size: 13px; white-space: nowrap; }
+.control-semanas button:hover { background: #f0f6f3; }
+.control-semanas .activo, .control-semanas .activo:hover { background: #e6f5ee; color: #1f7f5f; }
+.control-tabla { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 13px; }
+.control-tabla th, .control-tabla td { padding: 7px 2px; vertical-align: top; border-top: 1px solid #f0f4f2; text-align: center; }
+.control-tabla thead th { vertical-align: middle; color: #6b7a75; font-weight: 700; font-size: 14px; }
+.control-tabla thead small { display: block; color: #8b9a95; font-weight: 600; font-size: 10px; }
+.control-tabla thead .hoy, .control-tabla thead .hoy small { color: #1f7f5f; }
+.control-tabla tr > :first-child { width: 190px; padding-left: 20px; text-align: left; }
+.control-tabla tr > :last-child { width: 120px; padding-right: 20px; text-align: right; }
+.control-tabla thead th:first-child, .control-tabla thead th:last-child { font-weight: 600; font-size: 11px; }
+.control-tabla th .link { overflow: hidden; max-width: 100%; margin: 0; padding: 0; font-weight: 700; font-size: 13px; text-align: left; text-overflow: ellipsis; }
+.control-tabla th > .en-celular { color: #6b7a75; font-weight: 500; font-size: 11px; }
+.control-marcas { display: flex; justify-content: center; gap: 5px; }
+.control-marcas button { width: 36px; height: 36px; padding: 0; border: 1px solid #e0e7e4; border-radius: 10px; background: #fff; color: #b4c0bb; font-weight: 700; font-size: 14px; }
+.control-marcas button:hover:enabled { border-color: #1f7f5f; }
+.control-marcas button:disabled { opacity: 0.4; cursor: default; }
+.control-marcas .si, .control-leyenda .si { border-color: #a9d9c3; background: #e6f5ee; color: #1f7f5f; }
+.control-marcas .no, .control-leyenda .no { border-color: #efbfc0; background: #fbeaea; color: #b8383d; }
+.control-tabla tbody th, .control-tabla tbody td:last-child { padding-top: 16px; }
+.control-detalle { display: block; max-width: 100%; margin: 4px auto 0; padding: 0 2px; border: 0; background: none; color: #a3b0ab; font-size: 11px; line-height: 1.3; }
+.control-detalle.con { color: #54635e; font-weight: 600; }
+.control-detalle:hover { color: #2f7fb5; }
+.control-leyenda { display: flex; flex-wrap: wrap; gap: 8px 18px; padding: 12px 20px; border-top: 1px solid #f0f4f2; color: #6b7a75; font-size: 12px; }
+.control-leyenda span { display: flex; align-items: center; gap: 6px; }
+.control-leyenda b { display: grid; place-items: center; width: 20px; height: 20px; border: 1px solid #e0e7e4; border-radius: 6px; font-size: 11px; }
+
+.control-dias { display: none; }
+.control-dias button { min-width: 0; min-height: 46px; padding: 4px 0; border: 1px solid #e0e7e4; border-radius: 10px; background: #fff; color: #3d4b46; font-weight: 700; font-size: 14px; }
+.control-dias small { display: block; color: #8b9a95; font-weight: 600; font-size: 10px; }
+.control-dias .hoy, .control-dias .hoy small { color: #1f7f5f; }
+.control-dias button:disabled { opacity: 0.4; cursor: default; }
+.control-dias .activo, .control-dias .activo small { border-color: #1f7f5f; background: #1f7f5f; color: #fff; }
+
+@media (max-width: 767px) {
+  .control-barra { padding-inline: 14px; }
+  .control-semanas { order: 1; justify-content: space-between; width: 100%; }
+  .control-semanas button { flex: 1; padding: 0 4px; }
+  .control-barra .filtros { width: 100%; }
+  .control-barra { column-gap: 8px; }
+  .control-mes { gap: 6px; }
+  .control-mes h2 { min-width: 112px; font-size: 14px; }
+  .control-dias { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; padding: 10px 14px; border-top: 1px solid #f0f4f2; }
+  /* un dia a la vez: el niño a la izquierda y sus botones a la derecha */
+  .control-tabla, .control-tabla tbody { display: block; }
+  .control-tabla thead, .control-tabla td:not(.elegido) { display: none; }
+  .control-tabla tbody tr { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-top: 1px solid #f0f4f2; }
+  .control-tabla tbody th, .control-tabla tbody tr > .elegido { width: auto; padding: 0; border: 0; }
+  .control-tabla tbody tr > :first-child { flex: 1; width: auto; min-width: 0; padding: 0; }
+  .control-tabla tbody td.elegido { flex: none; max-width: 56%; }
+  .control-tabla th .link { font-size: 14px; }
+  .control-tabla th > .en-celular { display: block; margin-top: 2px; font-size: 12px; }
+  .control-marcas { justify-content: flex-end; gap: 8px; }
+  .control-marcas button { width: 52px; height: 42px; font-size: 16px; }
+  .control-detalle { min-height: 26px; margin: 2px 0 0 auto; color: #2f7fb5; font-size: 12px; text-align: right; }
+}
+
+/* ---------- descargar en PDF o Excel ---------- */
+.descargar { position: relative; }
+.descargar-menu { position: absolute; top: calc(100% + 6px); right: 0; z-index: 30; display: grid; gap: 2px; width: 236px; padding: 6px; border: 1px solid #e5eae8; border-radius: 14px; background: #fff; box-shadow: 0 20px 44px -18px rgba(23, 33, 31, 0.4); }
+.descargar-menu button { padding: 9px 12px; border: 0; border-radius: 10px; background: none; color: inherit; font-size: 13px; text-align: left; }
+.descargar-menu button:hover { background: #f0f6f3; }
+.descargar-menu small { display: block; margin-top: 1px; color: #6b7a75; font-size: 12px; }
+
+/* que partes del historial se descargan */
+.partes-titulo { display: flex; justify-content: space-between; }
+.partes-titulo .link { margin: 0; padding: 0; font-size: 12px; letter-spacing: 0; }
+.partes-ficha { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 14px; }
+.partes-ficha .check-campo { min-height: 36px; margin: 0; font-size: 13px !important; }
+.partes-ficha .check-campo input { flex: none; }
+
+/* celular angosto */
+@media (max-width: 400px) {
+  .encabezado:has([data-accion="descargar-ninos"]) .contador { display: none; }
+  .tallas-barra .tallas-grupos button { padding-inline: 4px; font-size: 12px; }
+}

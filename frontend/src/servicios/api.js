@@ -216,6 +216,12 @@ export const editarResidenteAPI = async (id, residente) => {
   return response.data;
 };
 
+// solo { nombre, apellidos, casa }: las tallas no se tocan
+export const corregirResidenteAPI = async (id, datos) => {
+  const response = await api.patch(`residentes/${encodeURIComponent(id)}/`, datos);
+  return response.data;
+};
+
 export const borrarResidenteAPI = async (id, rev) => {
   const response = await api.delete(`residentes/${encodeURIComponent(id)}/`, { params: { _rev: rev } });
   return response.data;
@@ -229,6 +235,77 @@ export const getMinimosRoperiaAPI = async () => {
 
 export const guardarMinimosRoperiaAPI = async (minimos) => {
   const response = await api.put('roperia/minimos/', minimos);
+  return response.data;
+};
+
+// --- HISTORIAL CLÍNICO ---
+export const getFichasAPI = async () => {
+  const response = await api.get('clinica/fichas/');
+  return response.data;
+};
+
+export const guardarFichaAPI = async (residenteId, ficha) => {
+  const response = await api.put(`clinica/fichas/${encodeURIComponent(residenteId)}/`, ficha);
+  return response.data;
+};
+
+export const getCitasAPI = async () => {
+  const response = await api.get('clinica/citas/');
+  return response.data;
+};
+
+// los medicamentos de todos: para el Excel
+export const getMedicamentosAPI = async () => {
+  const response = await api.get('clinica/medicamentos/');
+  return response.data;
+};
+
+// consultas, signos, medicamentos y episodios de un niño
+export const getNinoClinicoAPI = async (residenteId) => {
+  const response = await api.get(`clinica/ninos/${encodeURIComponent(residenteId)}/`);
+  return response.data;
+};
+
+// mes: '2026-12' -> { marcas, ultimas }
+export const getDeposicionesAPI = async (mes) => {
+  const response = await api.get('clinica/deposiciones/', { params: { mes } });
+  return response.data;
+};
+
+export const guardarDeposicionesAPI = async (cambios) => {
+  const response = await api.put('clinica/deposiciones/', { cambios });
+  return response.data;
+};
+
+// quién agregó, cambió o borró algo
+export const getCambiosClinicosAPI = async () => {
+  const response = await api.get('clinica/cambios/');
+  return response.data;
+};
+
+// tipo: visita, signos, medicamento, episodio, cita, hoja o referencia; con id cambia el que ya existe. archivos: sus fotos o PDF; recetas: los de la receta
+export const guardarRegistroAPI = async (tipo, datos, id = null, archivos = [], recetas = []) => {
+  let cuerpo = datos;
+  const conArchivos = archivos.length + recetas.length > 0;
+  if (conArchivos) {
+    cuerpo = new FormData();
+    cuerpo.append('datos', JSON.stringify(datos));
+    for (const a of archivos) cuerpo.append('archivos', a, a.name ?? 'hoja.jpg');
+    for (const a of recetas) cuerpo.append('recetas', a, a.name ?? 'receta.jpg');
+  }
+  const opciones = conArchivos ? { headers: { 'Content-Type': 'multipart/form-data' } } : undefined;
+  const response = id ? await api.put(`clinica/registros/${tipo}/${id}/`, cuerpo, opciones) : await api.post(`clinica/registros/${tipo}/`, cuerpo, opciones);
+  return response.data;
+};
+
+// la foto o el PDF de una hoja, una referencia o una atencion
+export const getArchivoAPI = async (tipo, id, pagina) => {
+  const response = await api.get(`clinica/archivos/${tipo}/${encodeURIComponent(id)}/${pagina}/`, { responseType: 'blob' });
+  return response.data;
+};
+
+export const borrarRegistroAPI = async (tipo, id, rev) => {
+  const response = await api.delete(`clinica/registros/${tipo}/${id}/`, { params: { _rev: rev } });
   return response.data;
 };
 

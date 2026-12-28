@@ -4,10 +4,13 @@ import { inventarioVacio } from './logica/inventario.js';
 import { filtrosHistorialVacios } from './logica/historial.js';
 import { merchVacio } from './logica/merch.js';
 import { personasVacio } from './logica/personas.js';
+import { clinicaVacia } from './logica/clinica.js';
 import { minimosIniciales } from './logica/roperia.js';
 
 export const estado = {
   seccion: 'Inicio',
+  // pestaña del Inicio del administrador: 'clinico' o 'inventario'
+  inicioVista: 'clinico',
   grafico: { vista: 'Movimientos', periodo: 'Mes', categoria: 'Alimentos' },
   usuarios: { rol: 'Todos', estado: 'Todos', area: 'Todos', orden: 'acceso', invertido: false },
   // Alertas: 'Todas' o una categoria del inventario
@@ -44,6 +47,11 @@ export const estado = {
   residentes: [],
   // Ropería: cuantas prendas debe tener cada niño
   minimosRoperia: minimosIniciales,
+  // Historial clínico (solo administradores): null hasta que cargan las fichas
+  fichas: null,
+  // citas de todos los niños
+  citas: null,
+  clinica: clinicaVacia(),
   historial: [],
   donadores: [],
   proveedores: [],

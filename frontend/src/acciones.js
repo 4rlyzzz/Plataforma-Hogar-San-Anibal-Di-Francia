@@ -26,6 +26,8 @@ import {
   crearResidenteAPI,
   editarResidenteAPI,
   borrarResidenteAPI,
+  getFichasAPI,
+  getCitasAPI,
 } from './servicios/api.js';
 // los formularios mandan sus valores como objeto { campo: texto }; si algo no pasa la validacion se lanza Invalido
 import { estado, refrescar, alRefrescar } from './estado.js';
@@ -37,6 +39,7 @@ import {
   inventarios, inventarioDe, categoriaDeBase, subcategoriasInventario, nombreSubcategoria,
 } from './logica/comunes.js';
 import { nombrePrenda, prendas, unidadPrenda, tallaNormal, residenteDesdeDoc, ordenResidentes, casasSugeridas, etiquetasNinos, nombreCorto, nombreCompleto, apellidosPropios, prendasConTalla, minimosIniciales, tallaLibre } from './logica/roperia.js';
+import { fichaDesdeDoc, registroDesdeDoc, clinicaVacia } from './logica/clinica.js';
 import { planDescuento, disponible, cantidadVencida } from './logica/lotes.js';
 import { inventarioVacio } from './logica/inventario.js';
 import { filtrarHistorial, filtrosHistorialVacios, subcategoriaDeFila } from './logica/historial.js';
@@ -87,19 +90,19 @@ export class Invalido extends Error {
   }
 }
 
-function falla(mensaje, campo) {
+export function falla(mensaje, campo) {
   throw new Invalido(mensaje, campo);
 }
 
 // valida un campo del formulario con su regla
-function leer(v, campo, regla) {
+export function leer(v, campo, regla) {
   const resultado = regla(v[campo] ?? '');
   if (!resultado.ok) falla(resultado.error, campo);
   return resultado.valor;
 }
 
 // el valor tiene que estar en la lista
-function permitido(valor, permitidos) {
+export function permitido(valor, permitidos) {
   return permitidos.includes(valor);
 }
 
@@ -271,7 +274,7 @@ function donadorDesdeDoc(doc) {
 }
 
 // el error que manda el servidor, para mostrarlo en la ventana
-function motivoDelServidor(err) {
+export function motivoDelServidor(err) {
   const motivo = err.response?.data?.error;
   return motivo ? motivo.replace(/[.:]?$/, '.') : null;
 }
@@ -578,6 +581,7 @@ function guardarVista() {
     sessionStorage.setItem(claveVista, JSON.stringify({
       usuarioId: usuario.id,
       seccion: estado.seccion,
+      inicioVista: estado.inicioVista,
       filtro: estado.filtro,
       busqueda: estado.busqueda,
       historialFiltros: estado.historialFiltros,
@@ -619,6 +623,7 @@ function leerVista() {
   if (!vista || !mismoId(vista.usuarioId, usuario.id)) return null;
 
   if (typeof vista.seccion === 'string') estado.seccion = vista.seccion;
+  if (['clinico', 'inventario'].includes(vista.inicioVista)) estado.inicioVista = vista.inicioVista;
   if (inventarios.some(i => i.categoria === vista.alertasArea)) estado.alertasArea = vista.alertasArea;
   if (typeof vista.filtro === 'string') estado.filtro = vista.filtro;
   if (typeof vista.busqueda === 'string') estado.busqueda = limpiarTexto(vista.busqueda).slice(0, largos.busqueda);
@@ -694,10 +699,11 @@ export async function iniciarSesion(v) {
 }
 
 function entrar(cuenta) {
-  Object.assign(usuario, { id: cuenta.id, nombre: nombrePersona(cuenta.nombre), rol: cuenta.rol, iniciales: iniciales(cuenta.nombre) });
+  Object.assign(usuario, { id: cuenta.id, nombre: nombrePersona(cuenta.nombre), rol: cuenta.rol, area: cuenta.area ?? '', iniciales: iniciales(cuenta.nombre) });
   guardarSesion(cuenta);
 
   estado.seccion = 'Inicio';
+  estado.inicioVista = 'clinico';
   estado.alertasArea = null;
   estado.alertasPrioridad = 'Alta';
   estado.filtro = 'Todos';
@@ -721,9 +727,9 @@ export function salir() {
   }
   logout(); // Elimina tokens de localStorage
   guardarSesion(null); // Elimina usuario guardado
-  Object.assign(usuario, { id: null, nombre: '', iniciales: '', rol: '' });
+  Object.assign(usuario, { id: null, nombre: '', iniciales: '', rol: '', area: '' });
   // no deja los datos del anterior a la vista del siguiente
-  Object.assign(estado, { ...Object.fromEntries(inventarios.map(i => [i.lista, []])), residentes: [], historial: [], donadores: [], proveedores: [], compradores: [], cuentas: [], lote: null });
+  Object.assign(estado, { ...Object.fromEntries(inventarios.map(i => [i.lista, []])), residentes: [], fichas: null, citas: null, clinica: clinicaVacia(), historial: [], donadores: [], proveedores: [], compradores: [], cuentas: [], lote: null });
   estado.modal = null;
   refrescar();
 }
@@ -731,6 +737,12 @@ export function salir() {
 export function esAdmin() {
   return usuario.rol === 'Administrador';
 }
+
+// el historial clinico: el administrador y estas areas (igual que en backend/api/authentication.py)
+const areasClinicas = ['direccion', 'asistencia social', 'asistenta social', 'asistente social', 'medicina'];
+export const veClinico = () => esAdmin() || areasClinicas.includes(comparableArea(usuario.area));
+// las areas que siguen a los niños y sus citas; Medicina usa mas el inventario
+export const siguenNinos = () => comparableArea(usuario.area) !== 'medicina' && areasClinicas.includes(comparableArea(usuario.area));
 
 // menu lateral fijo o no (se guarda en el navegador)
 function leerMenuFijo() {
@@ -754,6 +766,7 @@ export function fijarMenu() {
 // ---------- navegacion y filtros ----------
 export function irA(seccion) {
   estado.seccion = seccion;
+  Object.assign(estado.clinica, { residenteId: null, registros: null });
   estado.filtrosAbiertos = null;
   // limpia los filtros al cambiar de pestaña
   estado.inventarioFiltros = inventarioVacio();
@@ -1626,7 +1639,8 @@ export async function guardarResidente(modal, v) {
   estado.residentes = [...estado.residentes.filter(r => r.id !== guardado.id), guardado].sort(ordenResidentes);
   estado.modal = null;
   const corto = nombreCorto(datos.nombre, datos.apellidos);
-  mostrarToast(modal.residenteId ? `Tallas de ${corto} guardadas` : `${corto} agregado a Tallas`);
+  mostrarToast(modal.residenteId ? `Tallas de ${corto} guardadas` : modal.clinico ? `${corto} agregado` : `${corto} agregado a Tallas`);
+  return guardado;
 }
 
 export async function quitarResidente(modal) {
@@ -2214,13 +2228,20 @@ async function refrescarMiCuenta() {
     guardarSesion({ ...sesion, usuario: suUsuario, area: yo.area ?? '' });
     refrescar();
   }
-  if (!cambioRol && nombrePersona(yo.nombre) === usuario.nombre) return false;
-  Object.assign(usuario, { nombre: nombrePersona(yo.nombre), rol: yo.rol, iniciales: iniciales(yo.nombre) });
+  const cambioArea = (yo.area ?? '') !== usuario.area;
+  if (!cambioRol && !cambioArea && nombrePersona(yo.nombre) === usuario.nombre) return false;
+  Object.assign(usuario, { nombre: nombrePersona(yo.nombre), rol: yo.rol, area: yo.area ?? '', iniciales: iniciales(yo.nombre) });
   guardarSesion({ ...leerSesion(), id: yo.id, nombre: yo.nombre, usuario: yo.usuario, rol: yo.rol });
   if (cambioRol && !esAdmin()) {
     // ya no puede ver las cuentas
     estado.cuentas = [];
-    if (estado.modal?.tipo === 'panel-actividad' || estado.modal?.tipo === 'usuario') estado.modal = null;
+    if (['panel-actividad', 'usuario'].includes(estado.modal?.tipo)) estado.modal = null;
+  }
+  if (!veClinico()) {
+    estado.fichas = null;
+    estado.citas = null;
+    estado.clinica = clinicaVacia();
+    if (estado.modal?.clinico) estado.modal = null;
   }
   if (cambioRol) mostrarToast(`Tu rol cambió: ahora eres ${yo.rol}`);
   refrescar();
@@ -2919,6 +2940,8 @@ export async function cargarDatosDesdeDB({ silencioso = false, aplicar = () => t
       getCompradoresAPI(),
       getResidentesAPI(),
       getMinimosRoperiaAPI(),
+      veClinico() ? getFichasAPI() : Promise.resolve(null),
+      veClinico() ? getCitasAPI() : Promise.resolve(null),
     ]);
 
     // si algo falla se avisa (lo que no cargo queda como estaba)
@@ -2926,7 +2949,7 @@ export async function cargarDatosDesdeDB({ silencioso = false, aplicar = () => t
       mostrarToast('No se pudo conectar con el servidor. Algunos datos no se cargaron.');
     }
     if (!aplicar()) return;
-    const [respuestaInv, respuestaHist, respuestaDon, respuestaUsu, respuestaProv, respuestaComp, respuestaRes, respuestaMin] = resultados.map(r => (r.status === 'fulfilled' ? r.value : null));
+    const [respuestaInv, respuestaHist, respuestaDon, respuestaUsu, respuestaProv, respuestaComp, respuestaRes, respuestaMin, respuestaFichas, respuestaCitas] = resultados.map(r => (r.status === 'fulfilled' ? r.value : null));
 
     if (respuestaInv) {
       const documentos = Array.isArray(respuestaInv) ? respuestaInv : (respuestaInv.docs || []);
@@ -2940,6 +2963,10 @@ export async function cargarDatosDesdeDB({ silencioso = false, aplicar = () => t
     // Ropería > Tallas
     if (respuestaMin) estado.minimosRoperia = { ...minimosIniciales, ...respuestaMin };
     if (Array.isArray(respuestaRes)) estado.residentes = respuestaRes.map(residenteDesdeDoc).sort(ordenResidentes);
+
+    // Historial clínico
+    if (Array.isArray(respuestaFichas)) estado.fichas = respuestaFichas.map(fichaDesdeDoc);
+    if (Array.isArray(respuestaCitas)) estado.citas = respuestaCitas.map(registroDesdeDoc);
 
     // historial
     if (Array.isArray(respuestaHist)) {

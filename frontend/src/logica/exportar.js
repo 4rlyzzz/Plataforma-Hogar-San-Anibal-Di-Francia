@@ -1,7 +1,8 @@
 import { fechaDe, cambioDe, nombreCategoria, textoPara, textoDestino, mediosPago } from './comunes.js';
 
+export const negrita = texto => ({ value: texto, fontWeight: 'bold' });
 // los titulos de las tablas, con el verde de la app
-const verde = { fontWeight: 'bold', textColor: '#ffffff', backgroundColor: '#1f7f5f' };
+export const verde = { fontWeight: 'bold', textColor: '#ffffff', backgroundColor: '#1f7f5f' };
 const titulo = texto => ({ value: texto, ...verde });
 
 // Excel guarda el texto como texto, pero si alguien edita la celda o lo pasa a CSV,
@@ -10,7 +11,7 @@ const titulo = texto => ({ value: texto, ...verde });
 function pareceFormula(valor) {
   return /^[=@\t\r]/.test(valor) || (/^[+-]/.test(valor) && !/^[+\-\d\s()]+$/.test(valor));
 }
-const texto = valor => ({ value: pareceFormula(valor) ? "'" + valor : valor });
+export const texto = valor => ({ value: pareceFormula(valor) ? "'" + valor : valor });
 const soles = valor => (valor != null && valor !== '' ? { value: Number(valor), type: Number, format: '"S/" #,##0.00' } : { value: null });
 const comprobante = f => [{ boleta: 'Boleta', factura: 'Factura' }[f.comprobanteTipo], f.comprobanteNumero].filter(Boolean).join(' ');
 
@@ -46,13 +47,13 @@ const columnasHistorial = [
 ];
 
 // 'Leche Evaporada Gloria' -> 'leche-evaporada-gloria'
-function paraArchivo(texto) {
+export function paraArchivo(texto) {
   return texto.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 }
 
 // nombre del archivo segun los filtros
 export function nombreArchivoHistorial(filtros) {
-  const partes = ['historial'];
+  const partes = ['movimientos'];
   if (filtros.movimiento !== 'Todos') partes.push({ Ingreso: 'ingresos', Salida: 'salidas', Ajuste: 'ajustes' }[filtros.movimiento]);
   if (filtros.categoria !== 'Todos') partes.push(filtros.categoria);
   if (filtros.tipoMerch && filtros.tipoMerch !== 'Todos') partes.push(filtros.tipoMerch);
@@ -78,7 +79,7 @@ export function nombreArchivoHistorial(filtros) {
 // la libreria se carga al descargar
 export async function descargarHistorial(filas, nombreArchivo) {
   const { default: writeExcelFile } = await import('write-excel-file/browser');
-  await writeExcelFile(filas, { columns: columnasHistorial, sheet: 'Historial', stickyRowsCount: 1 }).toFile(nombreArchivo);
+  await writeExcelFile(filas, { columns: columnasHistorial, sheet: 'Movimientos', stickyRowsCount: 1 }).toFile(nombreArchivo);
 }
 
 // ---------- donadores: para agradecer o volver a contactar ----------

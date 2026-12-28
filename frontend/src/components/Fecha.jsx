@@ -1,7 +1,7 @@
-// campo de fecha con el estilo de la app: se escribe o se elige en el calendario
+// campos de fecha y hora con el estilo de la app: se escriben o se eligen
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { diasSemana, isoDe, isoDeTexto, nombresMes, semanasDelMes, textoDeIso, conBarras } from '../logica/fechas.js';
+import { diasSemana, isoDe, horaDe, isoDeTexto, nombresMes, partesHora, semanasDelMes, textoDeIso, conBarras } from '../logica/clinica.js';
 import { estado } from '../estado.js';
 import { IconoAgenda } from '../assets/iconos.jsx';
 
@@ -159,5 +159,37 @@ export function CampoFecha({ id, nombre, inicial, valor, onChange, min, max, des
         );
       }}
     </CampoConCuadro>
+  );
+}
+
+// se escribe la hora y se toca a. m. o p. m.; ahora: con el botón para la de este momento
+export function CampoHora({ id, inicial = '', ahora = false }) {
+  const [partes, setPartes] = useState(() => partesHora(aMedias(id) ?? inicial));
+  const caja = useRef(null);
+  const minutos = useRef(null);
+  const valor = horaDe(partes);
+  const cambiar = nuevo => setPartes({ ...partes, ...nuevo });
+  const cifras = e => e.target.value.replace(/\D/g, '').slice(0, 2);
+  // para que el formulario quite el error del campo
+  const primeraVez = useRef(true);
+  useEffect(() => {
+    if (primeraVez.current) primeraVez.current = false;
+    else caja.current?.dispatchEvent(new Event('input', { bubbles: true }));
+  }, [valor]);
+  return (
+    <div className="campo-hora" ref={caja} onBlur={e => !caja.current.contains(e.relatedTarget) && setPartes(partesHora(valor))}>
+      <input id={id} type="text" inputMode="numeric" autoComplete="off" placeholder="3" value={partes.h}
+        onChange={e => {
+          cambiar({ h: cifras(e) });
+          if (cifras(e).length === 2 || e.target.value.endsWith(':')) minutos.current.focus();
+        }} />
+      <b aria-hidden="true">:</b>
+      <input ref={minutos} type="text" inputMode="numeric" autoComplete="off" aria-label="Minutos" placeholder="30" value={partes.m} onFocus={e => e.target.select()} onChange={e => cambiar({ m: cifras(e) })} />
+      <div role="group" aria-label="Mañana o tarde">
+        {['a. m.', 'p. m.'].map(x => <button key={x} type="button" className={partes.mitad === x ? 'activo' : ''} aria-pressed={partes.mitad === x} onClick={() => cambiar({ mitad: x })}>{x}</button>)}
+      </div>
+      {ahora && <button type="button" className="link" data-accion="ahora" onClick={() => setPartes(partesHora(new Date().toTimeString().slice(0, 5)))}>Ahora</button>}
+      <input type="hidden" name={id} value={valor} />
+    </div>
   );
 }
