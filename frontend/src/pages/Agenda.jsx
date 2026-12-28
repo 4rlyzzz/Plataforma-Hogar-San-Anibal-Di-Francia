@@ -64,7 +64,7 @@ export function Agenda() {
   const delDia = pendientes.filter(c => c.fecha === dia).sort(masProxima);
   const cerradas = estado.citas.filter(c => c.fecha === dia && c.estado !== 'pendiente').sort(masProxima);
   const atrasadas = estado.citas.filter(c => citaPasada(c) && c.fecha !== dia).sort(masProxima);
-  const proximas = citasPendientes(estado.citas).filter(c => c.fecha !== dia).slice(0, 6);
+  const proximas = citasPendientes(estado.citas).filter(c => c.fecha !== dia);
 
   return (
     <>
@@ -90,7 +90,7 @@ export function Agenda() {
           </div>
           {dia !== hoy && <button type="button" className="link cuadro-pie" onClick={() => elegir(hoy)}>Ir a hoy</button>}
         </section>
-        <div className="expediente-columna">
+        <div className="expediente-columna" tabIndex={0} role="region" aria-label="Citas">
           <section className="cuadro-clinico">
             <header><h2>{dia === hoy ? 'Hoy' : fechaCorta(dia)}</h2><small>{delDia.length} {delDia.length === 1 ? 'pendiente' : 'pendientes'}</small></header>
             {delDia.map(c => <Cita key={c.id} c={c} r={ninos.get(c.residenteId)} />)}
@@ -99,7 +99,12 @@ export function Agenda() {
             {verCerradas && cerradas.map(c => <Cita key={c.id} c={c} r={ninos.get(c.residenteId)} />)}
           </section>
           {atrasadas.length > 0 && <section className="cuadro-clinico"><header><h2>Citas por confirmar</h2></header>{atrasadas.map(c => <Cita key={c.id} c={c} r={ninos.get(c.residenteId)} conFecha />)}</section>}
-          {proximas.length > 0 && <section className="cuadro-clinico"><header><h2>Próximas citas</h2></header>{proximas.map(c => <Cita key={c.id} c={c} r={ninos.get(c.residenteId)} conFecha />)}</section>}
+          {proximas.length > 0 && (
+            <section className="cuadro-clinico">
+              <header><h2>Próximas citas</h2><small>{proximas.length} {proximas.length === 1 ? 'cita' : 'citas'}</small></header>
+              <div className="agenda-lista">{proximas.map(c => <Cita key={c.id} c={c} r={ninos.get(c.residenteId)} conFecha />)}</div>
+            </section>
+          )}
         </div>
       </div></div>
     </>
