@@ -44,8 +44,8 @@ export const tiposCalzado = ['zapatillas', 'zapatos', 'botines', 'botines de ca�
 export const tiposDePrenda = { polo: tiposPolo, pantalon: tiposPantalon, calzado: tiposCalzado };
 const tipoNormal = t => limpio(t).toLowerCase();
 
-// ---------- los niños: se guardan sus nombres y apellidos completos; en la pantalla, el primer nombre y el primer apellido ----------
-// igual que backend/api/categorias.py (nombre_corto, etiquetas_ninos)
+// ---------- los niños: se guardan y se muestran con sus nombres y apellidos completos (el corto solo donde no entra) ----------
+// igual que backend/api/categorias.py (nombre_corto, nombre_completo, etiquetas_ninos)
 // "de la Cruz", "del Carpio", "San Martín": el primer apellido lleva sus particulas
 const particulas = new Set(['de', 'del', 'la', 'las', 'los', 'san', 'santa']);
 
@@ -70,10 +70,10 @@ export const apellidosPropios = t => limpio(t).split(' ').filter(Boolean)
 // 'Mateo Alejandro Quispe Mamani'
 export const nombreCompleto = r => limpio(`${r.nombre ?? ''} ${r.apellidos ?? ''}`);
 
-// { id: 'Mateo Quispe' }: como se eligen y quedan en las salidas ("para").
-// Si dos tienen el mismo nombre corto, con su grupo: 'Mateo Quispe (Angelitos)'
+// { id: 'Mateo Alejandro Quispe Mamani' }: como se eligen y quedan en las salidas ("para").
+// Si dos se llaman igual, con su grupo: 'Mateo Quispe Mamani (Angelitos)'
 export function etiquetasNinos(residentes) {
-  const cortos = new Map(residentes.map(r => [r.id, nombreCorto(r.nombre, r.apellidos)]));
+  const cortos = new Map(residentes.map(r => [r.id, nombreCompleto(r)]));
   const veces = new Map();
   for (const c of cortos.values()) veces.set(c.toLowerCase(), (veces.get(c.toLowerCase()) ?? 0) + 1);
   return new Map(residentes.map(r => {
@@ -93,7 +93,7 @@ export function opcionesPorCasa(nombres, residentes = []) {
     const partes = n.match(/^(.+) \((.+)\)$/);
     const casa = (r ? r.casa : partes?.[2]) || 'Otros';
     if (!grupos.has(casa)) grupos.set(casa, []);
-    grupos.get(casa).push([n, r ? nombreCorto(r.nombre, r.apellidos) : partes?.[1] ?? n]);
+    grupos.get(casa).push([n, r ? nombreCompleto(r) : partes?.[1] ?? n]);
   }
   const lugar = c => (c === 'Otros' ? 2 : casasSugeridas.includes(c) ? 0 : 1);
   return [...grupos]
@@ -163,7 +163,7 @@ export function necesidades(residentes, productos, minimos = minimosIniciales) {
       const tiene = r.tiene?.[prenda] ?? 0;
       const minimo = minimos[prenda] ?? 1;
       fila(talla).personas.push({
-        id: r.id, nombre: nombreCorto(r.nombre, r.apellidos), casa: r.casa || '', nota: r.nota || '', tipo: tipoNormal(r[`${prenda}Tipo`]),
+        id: r.id, nombre: nombreCompleto(r), casa: r.casa || '', nota: r.nota || '', tipo: tipoNormal(r[`${prenda}Tipo`]),
         tiene, minimo, necesita: Math.max(0, minimo - tiene),
       });
     }

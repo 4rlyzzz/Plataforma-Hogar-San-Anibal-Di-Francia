@@ -4,13 +4,13 @@ import { useEstado } from '../estado.js';
 import { cambiar, cargarDatosDesdeDB, irA } from '../acciones.js';
 import { abrirClinico, fichaDe, useAlDia, verFicha } from '../accionesClinica.js';
 import { citasPendientes, diasSemana, fechaCorta, gruposNinos, isoDe, porHacer, textoHora } from '../logica/clinica.js';
-import { nombreCorto } from '../logica/roperia.js';
+import { nombreCompleto } from '../logica/roperia.js';
 import { paginar } from '../logica/paginas.js';
 import { IconoAgenda, IconoAlerta, IconoClinica, IconoDonadores, IconoReloj } from '../assets/iconos.jsx';
 import { Recuadro, TituloSeccion } from '../components/Comunes.jsx';
 
 const porPagina = 5;
-const nombre = r => nombreCorto(r.nombre, r.apellidos);
+const nombre = r => nombreCompleto(r);
 const diaMes = iso => fechaCorta(iso).slice(0, 6);
 // '2026-12-25' -> 'Vie 25 dic'
 function diaDe(iso) {

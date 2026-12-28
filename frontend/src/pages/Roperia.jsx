@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useEstado } from '../estado.js';
 import { cambiar, abrirResidente, abrirModal, esAdmin, verProducto } from '../acciones.js';
-import { necesidades, pedidoRoperia, casasSugeridas, nombreFila, notaFalta, resumenPedido, faltanPorResidente, textoMinimos, nombreCorto, nombreCompleto, tieneTallas } from '../logica/roperia.js';
+import { necesidades, pedidoRoperia, casasSugeridas, nombreFila, notaFalta, resumenPedido, faltanPorResidente, textoMinimos, nombreCompleto, tieneTallas } from '../logica/roperia.js';
 import { Encabezado, TituloSeccion } from '../components/Comunes.jsx';
 import { Inventario } from './Inventario.jsx';
 
@@ -216,7 +216,7 @@ function Tallas({ estado }) {
       <div className="tallas-fila fila-titulos"><span>NOMBRE</span><span className="titulo-casa">GRUPO</span><span>POLO</span><span>PANTALÓN</span><span>CALZADO</span><span className="titulo-nota">NOTA</span></div>
       {lista.map(r => (
         <button key={r.id} type="button" className="tallas-fila fila-boton" data-accion="editar-talla" onClick={() => abrirResidente(r.id)}>
-          <b className="tallas-nombre" title={nombreCompleto(r)}>{nombreCorto(r.nombre, r.apellidos)}</b>
+          <b className="tallas-nombre">{nombreCompleto(r)}</b>
           <span className="tallas-casa">{r.casa}</span>
           <span className="tallas-prendas">
             <Talla prenda="Polo" talla={r.polo} tipo={r.poloTipo} falta={faltan.get(r.id)?.has('polo')} />

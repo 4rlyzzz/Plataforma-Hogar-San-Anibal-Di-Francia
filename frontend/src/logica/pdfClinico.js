@@ -3,7 +3,7 @@ import { estadoAlergias, fechaCorta, isoDe } from './clinica.js';
 import { claveDe, diasDelMes, resumenDetalle, textoMes, tieneDetalle } from './deposiciones.js';
 import { paraArchivo } from './exportar.js';
 import { alergiasDe, juntar } from './partesFicha.js';
-import { nombreCompleto, nombreCorto } from './roperia.js';
+import { nombreCompleto } from './roperia.js';
 import logo from '../assets/logo.png';
 
 const verde = [31, 127, 95];
@@ -111,7 +111,7 @@ export async function descargarPdfMes({ grupo, mes, ninos, marcas }) {
     styles: { ...estilo.styles, halign: 'center', valign: 'middle', cellPadding: 1, minCellHeight: 8, lineColor: [154, 168, 163] },
     columnStyles: { ...Object.fromEntries(dias.map((d, i) => [i + 1, { cellWidth: (ancho - margen * 2 - 40) / dias.length }])), 0: { halign: 'left', cellWidth: 40, fontStyle: 'bold' } },
     head: [['Niño', ...dias.map(d => `${d.dia[0]}\n${d.numero}`)]],
-    body: ninos.map(r => [paraPdf(nombreCorto(r.nombre, r.apellidos)), ...dias.map(() => '')]),
+    body: ninos.map(r => [paraPdf(nombreCompleto(r)), ...dias.map(() => '')]),
     didDrawCell: ({ section, row, column, cell }) => {
       const m = section === 'body' && column.index > 0 && marcas.get(claveDe(ninos[row.index].id, dias[column.index - 1].iso));
       if (typeof m?.hizo === 'boolean') dibujarMarca(pdf, m.hizo, cell.x + cell.width / 2, cell.y + cell.height / 2);
@@ -119,7 +119,7 @@ export async function descargarPdfMes({ grupo, mes, ninos, marcas }) {
   });
   const detalles = ninos.flatMap(r => dias.flatMap(d => {
     const m = marcas.get(claveDe(r.id, d.iso));
-    return tieneDetalle(m) ? [[fechaCorta(d.iso), nombreCorto(r.nombre, r.apellidos), juntar(...resumenDetalle({ ...m, nota: '' })).replace(/^./, l => l.toUpperCase()), m.nota].map(paraPdf)] : [];
+    return tieneDetalle(m) ? [[fechaCorta(d.iso), nombreCompleto(r), juntar(...resumenDetalle({ ...m, nota: '' })).replace(/^./, l => l.toUpperCase()), m.nota].map(paraPdf)] : [];
   }));
   if (detalles.length) autoTable(pdf, { ...estilo, startY: pdf.lastAutoTable.finalY + 8, rowPageBreak: 'avoid', columnStyles: { 0: { cellWidth: 26 }, 1: { cellWidth: 50 }, 2: { cellWidth: 50 } }, head: [['Fecha', 'Niño', 'Detalle', 'Nota']], body: detalles });
   pie(pdf, 'Documento confidencial');

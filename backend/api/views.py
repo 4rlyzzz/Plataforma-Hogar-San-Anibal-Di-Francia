@@ -762,7 +762,7 @@ def _residente_desde(datos):
         return categorias.texto(datos.get(campo), LARGO_TALLA).upper()
 
     doc = {
-        # nombres y apellidos completos; la app muestra el primer nombre y el primer apellido (categorias.nombre_corto)
+        # nombres y apellidos completos; la app los muestra completos (categorias.nombre_completo)
         'nombre': nombre_propio(categorias.texto(datos.get('nombre'), 60)),
         'apellidos': categorias.apellidos_propios(categorias.texto(datos.get('apellidos'), 60)),
         'casa': nombre_propio(categorias.texto(datos.get('casa'), 30)),

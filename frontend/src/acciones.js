@@ -38,7 +38,7 @@ import {
   pluralizar, envaseSingular, mismoId, redondear, ninosDe, textoPresentacion, formatoNombre, formatoTexto, momento,
   inventarios, inventarioDe, categoriaDeBase, subcategoriasInventario, nombreSubcategoria,
 } from './logica/comunes.js';
-import { nombrePrenda, prendas, unidadPrenda, tallaNormal, residenteDesdeDoc, ordenResidentes, casasSugeridas, etiquetasNinos, nombreCorto, nombreCompleto, apellidosPropios, prendasConTalla, minimosIniciales, tallaLibre } from './logica/roperia.js';
+import { nombrePrenda, prendas, unidadPrenda, tallaNormal, residenteDesdeDoc, ordenResidentes, casasSugeridas, etiquetasNinos, nombreCompleto, apellidosPropios, prendasConTalla, minimosIniciales, tallaLibre } from './logica/roperia.js';
 import { fichaDesdeDoc, registroDesdeDoc, clinicaVacia } from './logica/clinica.js';
 import { planDescuento, disponible, cantidadVencida } from './logica/lotes.js';
 import { inventarioVacio } from './logica/inventario.js';
@@ -1638,7 +1638,7 @@ export async function guardarResidente(modal, v) {
   const guardado = residenteDesdeDoc(modal.residenteId ? res : { ...datos, _id: res.id, _rev: res.rev });
   estado.residentes = [...estado.residentes.filter(r => r.id !== guardado.id), guardado].sort(ordenResidentes);
   estado.modal = null;
-  const corto = nombreCorto(datos.nombre, datos.apellidos);
+  const corto = nombreCompleto(datos);
   mostrarToast(modal.residenteId ? `Tallas de ${corto} guardadas` : modal.clinico ? `${corto} agregado` : `${corto} agregado a Tallas`);
   return guardado;
 }
@@ -1654,7 +1654,7 @@ export async function quitarResidente(modal) {
   }
   estado.residentes = estado.residentes.filter(x => x.id !== r.id);
   estado.modal = null;
-  mostrarToast(`${nombreCorto(r.nombre, r.apellidos)} quitado de Tallas`);
+  mostrarToast(`${nombreCompleto(r)} quitado de Tallas`);
 }
 
 export function leerProductoMerch(v) {

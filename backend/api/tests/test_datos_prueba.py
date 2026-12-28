@@ -44,14 +44,17 @@ class DatosPruebaTests(PruebaAPI):
         self.assertEqual(len(self.couch.todos('residente')), len(dp.RESIDENTES))
         self.assertEqual(len(self.couch.todos('ficha')), len(dp.FICHAS))
         self.assertEqual(len(self.couch.todos('visita')), sum(t == 'visita' for _, t, _ in dp.REGISTROS))
-        # los niños con sus apellidos; las salidas de Salud son para ellos, con su nombre corto (como en la app)
+        # los niños con sus apellidos; las salidas de Salud son para ellos, con su nombre completo (como en la app)
         residentes = self.couch.todos('residente')
         self.assertTrue(all(r.get('apellidos') for r in residentes))
-        cortos = set(categorias.etiquetas_ninos(residentes).values())
+        cortos = set(categorias.etiquetas_ninos(residentes, completo=False).values())
         self.assertIn('Samuel de la Cruz', cortos)
         para = {n for *_, movs in dp.SALUD for _, _, d in movs for n in (d.get('para') or [])}
         self.assertTrue(para)
         self.assertEqual(para - cortos, set())
+        guardados = {n for m in self.couch.todos('movimiento') if m.get('categoria') == 'Salud' for n in m.get('para') or []}
+        self.assertTrue(guardados)
+        self.assertEqual(guardados - set(categorias.etiquetas_ninos(residentes).values()), set())
         for p in productos:
             if p['categoria'] in categorias.SUBCATEGORIAS:
                 self.assertIn(p.get('subcategoria'), categorias.SUBCATEGORIAS[p['categoria']], p['nombre'])

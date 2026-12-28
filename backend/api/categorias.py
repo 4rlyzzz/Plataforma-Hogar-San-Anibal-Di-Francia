@@ -115,10 +115,15 @@ def nombre_corto(nombre, apellidos=''):
     return f"{nombres[0]} {' '.join(primero)}"
 
 
-def etiquetas_ninos(residentes):
-    """{_id: 'Mateo Quispe'}: como se eligen en la app y quedan en las salidas ("para").
-    Si dos tienen el mismo nombre corto, con su grupo: 'Mateo Quispe (Angelitos)'."""
-    cortos = {r['_id']: nombre_corto(r.get('nombre'), r.get('apellidos')) for r in residentes}
+def nombre_completo(nombre, apellidos=''):
+    return ' '.join(f"{nombre or ''} {apellidos or ''}".split())
+
+
+def etiquetas_ninos(residentes, completo=True):
+    """{_id: 'Mateo Alejandro Quispe Mamani'}: como se eligen en la app y quedan en las salidas ("para").
+    Si dos se llaman igual, con su grupo: 'Mateo Quispe Mamani (Angelitos)'. completo=False: como era antes, con el nombre corto."""
+    hacer = nombre_completo if completo else nombre_corto
+    cortos = {r['_id']: hacer(r.get('nombre'), r.get('apellidos')) for r in residentes}
     repetidos = [c.lower() for c in cortos.values()]
     return {
         r['_id']: f"{cortos[r['_id']]} ({r['casa']})" if repetidos.count(cortos[r['_id']].lower()) > 1 and r.get('casa') else cortos[r['_id']]

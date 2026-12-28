@@ -193,7 +193,7 @@ export function Deposiciones() {
                         <div className="control-marcas" role="group" title={quien && `Registrado por ${quien}`}>
                           {opciones.map(([valor, clase, signo, texto]) => (
                             <button key={clase} type="button" className={hizo === valor ? clase : ''} aria-pressed={hizo === valor} disabled={!listo || d.iso > hoy}
-                              aria-label={`${nombreCorto(r.nombre, r.apellidos)}, ${fechaCorta(d.iso)}: ${texto}`} onClick={() => tocar(clave, valor, r, d.iso)}>{signo}</button>
+                              aria-label={`${nombreCompleto(r)}, ${fechaCorta(d.iso)}: ${texto}`} onClick={() => tocar(clave, valor, r, d.iso)}>{signo}</button>
                           ))}
                         </div>
                         {typeof hizo === 'boolean' && (
