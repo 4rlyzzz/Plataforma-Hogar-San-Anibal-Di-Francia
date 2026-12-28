@@ -266,6 +266,17 @@ export const getNinoClinicoAPI = async (residenteId) => {
   return response.data;
 };
 
+// mes: '2026-12' -> { marcas, ultimas }
+export const getDeposicionesAPI = async (mes) => {
+  const response = await api.get('clinica/deposiciones/', { params: { mes } });
+  return response.data;
+};
+
+export const guardarDeposicionesAPI = async (cambios) => {
+  const response = await api.put('clinica/deposiciones/', { cambios });
+  return response.data;
+};
+
 // quién agregó, cambió o borró algo
 export const getCambiosClinicosAPI = async () => {
   const response = await api.get('clinica/cambios/');

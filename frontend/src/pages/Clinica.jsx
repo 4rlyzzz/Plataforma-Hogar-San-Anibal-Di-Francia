@@ -2,16 +2,17 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useEstado } from '../estado.js';
 import { cambiar, cargarDatosDesdeDB } from '../acciones.js';
-import { abrirClinico, cargarRegistros, descargarExcelFicha, descargarExcelNinos, fichaDe, useAlDia, verFicha } from '../accionesClinica.js';
+import { abrirClinico, cargarRegistros, descargarExcelNinos, fichaDe, useAlDia, verFicha } from '../accionesClinica.js';
 import {
   citasPendientes, estadoAlergias, estadoVence, fechaCorta, filtrarNinos, gruposNinos, haceCuanto, historialSignos, isoDe, listasFicha, resumenAlergias, textoEdad, textoHora, todasLasAlergias,
 } from '../logica/clinica.js';
 import { iniciales } from '../logica/comunes.js';
 import { nombreCompleto, nombreCorto } from '../logica/roperia.js';
 import { tamanosTabla } from '../logica/paginas.js';
-import { IconoAgenda, IconoSigno } from '../assets/iconos.jsx';
+import { IconoAgenda, IconoDescargar, IconoSigno } from '../assets/iconos.jsx';
 import { Encabezado, Paginacion, usePaginacion } from '../components/Comunes.jsx';
 import { Clase, Fecha, FilaEpisodio, FilaMedicamento, TarjetaConsulta } from '../components/Clinica.jsx';
+import { Desplegable } from '../components/Desplegable.jsx';
 import { BotonExcel } from './Historial.jsx';
 import { filasDe, ListaCorta, ListaPorPaginas } from '../components/ListaFicha.jsx';
 
@@ -63,11 +64,17 @@ function Lista({ estado }) {
 
   return (
     <>
-      <Encabezado titulo="Historial clínico" contador={estado.residentes.length} extra={<><BotonExcel hay={lista.length > 0} titulo="Descargar en Excel los niños que se ven" accion="descargar-ninos" descargar={() => descargarExcelNinos(lista)} /><button type="button" className="btn btn-verde" data-accion="agregar-nino" onClick={() => abrirClinico('residente', { residenteId: null })}>+ Agregar niño</button></>} />
+      <Encabezado titulo="Niños" contador={estado.residentes.length} extra={<><BotonExcel corto hay={lista.length > 0} titulo="Descargar en Excel los niños que se ven" accion="descargar-ninos" descargar={() => descargarExcelNinos(lista)} /><button type="button" className="btn btn-verde" data-accion="agregar-nino" aria-label="Agregar niño" onClick={() => abrirClinico('residente', { residenteId: null })}>+ Agregar<span className="en-ancho"> niño</span></button></>} />
       <Resumen grupos={grupos} elegido={grupo} sinCitas={!estado.citas} />
       <div className="tabla">
         <div className="tabla-header barra-tabla tallas-barra">
-          <span className="barra-tabla-resumen"><b>{lista.length}</b> de {estado.residentes.length}{grupo && <> <button type="button" className="link" data-accion="quitar-grupo" onClick={() => cambiar(e => (e.clinica.grupo = null))}>Ver todos</button></>}</span>
+          <span className="barra-tabla-resumen en-ancho"><b>{lista.length}</b> de {estado.residentes.length}{grupo && <> <button type="button" className="link" data-accion="quitar-grupo" onClick={() => cambiar(e => (e.clinica.grupo = null))}>Ver todos</button></>}</span>
+          {/* en el celular los avisos y los grupos van en dos listas */}
+          <div className="clinica-listas">
+            {casas.length > 1 && <Desplegable variante="filtro" data-campo="casa" aria-label="Grupo" valor={casa} onChange={c => cambiar(e => (e.clinica.casa = c))} opciones={[['Todas', 'Todos los grupos'], ...casas.map(c => [c, c])]} />}
+            <Desplegable variante="filtro" data-campo="grupo" aria-label="Mostrar" valor={grupo ?? ''} onChange={g => cambiar(e => (e.clinica.grupo = g || null))}
+              opciones={[['', 'Todos los niños'], ...resumen.map(([clave, titulo]) => [clave, `${titulo} (${clave === 'citas' && !estado.citas ? '—' : grupos[clave].length})`])]} />
+          </div>
           {casas.length > 1 && (
             <div className="filtros tallas-grupos" role="group" aria-label="Grupo">
               {['Todas', ...casas].map(c => (
@@ -143,7 +150,7 @@ function BarraAlBajar(datos) {
   return (
     <>
       <div className="barra-al-bajar">{!seVe && <Barra {...datos} />}</div>
-      <div className="expediente-arriba"><Volver /><BotonExcel hay={datos.listo} titulo="Descargar su ficha en Excel" accion="descargar-ficha" descargar={() => descargarExcelFicha(datos.r)} /><NuevaAtencion r={datos.r} /></div>
+      <div className="expediente-arriba"><Volver /><button type="button" className="btn-descargar" data-accion="descargar-ficha" disabled={!datos.listo} onClick={() => abrirClinico('descargar-ficha', { residenteId: datos.r.id })}><IconoDescargar /><span className="btn-descargar-texto">Descargar</span></button><NuevaAtencion r={datos.r} /></div>
     </>
   );
 }
@@ -421,7 +428,7 @@ export function Clinica() {
   const estado = useEstado();
   useAlDia();
   // sin las fichas no se muestra nada: pareceria que nadie tiene alergias
-  if (!estado.fichas) return <><Encabezado titulo="Historial clínico" /><SinCargar fallo reintentar={() => cargarDatosDesdeDB()} /></>;
+  if (!estado.fichas) return <><Encabezado titulo="Niños" /><SinCargar fallo reintentar={() => cargarDatosDesdeDB()} /></>;
   const r = estado.residentes.find(x => x.id === estado.clinica.residenteId);
   return r ? <Expediente key={r.id} r={r} estado={estado} /> : <Lista estado={estado} />;
 }

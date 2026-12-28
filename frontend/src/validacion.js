@@ -385,6 +385,7 @@ export const reglas = {
   especialidad: linea({ max: 60, que: 'la especialidad' }),
   motivo: linea({ max: 120, que: 'el motivo', opcional: false }),
   porque: linea({ max: 120, que: 'el motivo' }),
+  notaDeposicion: linea({ max: 120, que: 'la nota' }),
   lugarAtencion: linea({ max: 60, que: 'el lugar' }),
   anio: entrada => {
     const valor = limpiarTexto(entrada);

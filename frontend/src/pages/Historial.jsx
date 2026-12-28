@@ -12,7 +12,8 @@ import { BotonFiltros, PanelFiltros, CampoSelect, CampoFecha, Chips, opcionesCon
 
 // boton de descarga: se desactiva mientras se crea el archivo
 // accion: nombre para las pruebas (data-accion)
-export function BotonExcel({ hay, titulo, accion, descargar }) {
+// corto: solo dice "Descargar" (en lo clinico)
+export function BotonExcel({ hay, titulo, accion, descargar, corto = false }) {
   const [creando, setCreando] = useState(false);
   return (
     <button
@@ -27,7 +28,7 @@ export function BotonExcel({ hay, titulo, accion, descargar }) {
         setCreando(false);
       }}
     >
-      <IconoDescargar /><span className="btn-descargar-texto"><span className="solo-desktop">Descargar </span>Excel</span>
+      <IconoDescargar /><span className="btn-descargar-texto">{corto ? 'Descargar' : <><span className="solo-desktop">Descargar </span>Excel</>}</span>
     </button>
   );
 }
@@ -61,7 +62,7 @@ export function Historial() {
 
   return (
     <>
-      <Encabezado titulo="Historial" contador={estado.historial.length} />
+      <Encabezado titulo="Movimientos" contador={estado.historial.length} />
 
       <div className="con-filtros">
         <div className="tabla">

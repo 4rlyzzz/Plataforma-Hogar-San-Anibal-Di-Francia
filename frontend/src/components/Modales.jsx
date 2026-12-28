@@ -1117,7 +1117,7 @@ export function ModalArea({ modal }) {
 }
 
 // ---------- mi usuario (con el que entro), desde el menu de arriba ----------
-// el nombre no se cambia: es el que sale como responsable en el historial
+// el nombre no se cambia: es el que sale como responsable en los movimientos
 export function ModalMiUsuario() {
   const f = useFormulario();
   const actual = miUsuario();
@@ -1128,7 +1128,7 @@ export function ModalMiUsuario() {
         <div className="modal-cuerpo">
           <p className="ajuste-nota">
             {actual ? <>Ahora entras como <b>{actual}</b>. </> : null}
-            Tu nombre, <b>{usuario.nombre}</b>, no cambia: es el que sale como responsable en el historial.
+            Tu nombre, <b>{usuario.nombre}</b>, no cambia: es el que sale como responsable en los movimientos.
           </p>
           <div className="campo">
             <label htmlFor="mi-usuario">USUARIO NUEVO</label>
@@ -1156,7 +1156,7 @@ export function ModalUsuario() {
           <div className="campo">
             <label>NOMBRE</label>
             <input id="cuenta-nombre" name="cuenta-nombre" type="text" maxLength={largos.nombreCuenta} placeholder="Ej. Cocina, María López" autoFocus />
-            <small>Así aparecerá como responsable en el historial</small>
+            <small>Así aparecerá como responsable en los movimientos</small>
           </div>
 
           <div className="campo">

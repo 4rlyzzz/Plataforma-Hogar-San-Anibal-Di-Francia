@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { resumenAlergias, cambiosDosis, edadDe, textoEdad, estadoAlergias, estadoVence, fechaCorta, fichaDesdeDoc, filtrarNinos, registrosDesdeDocs, historialSignos, citasPendientes, citaPasada, semanasDelMes, gruposNinos, listasFicha, textoFila, tiposEnfermedad, estadosEnfermedad, tipoDe, resumenEnfermedad, juntarFamiliares, fechaVisita, internado, marcarClase, textoClases, titulosAtencion, duracion, leerCantidad, minutosDe, textoCantidad, textoDuracion, conBarras, isoDeTexto, textoHora, partesHora, horaDe, partirCambio, textoDeIso, porMes, buscarVisitas, filtrarCambios, porHacer, yaLoToma, temaDeHoja, temaDeVisita, haceCuanto } from '../src/logica/clinica.js';
 import { reglas } from '../src/validacion.js';
+import { seccionesFicha } from '../src/logica/partesFicha.js';
 import { columnasNinos, filasFicha, filasNinos, nombreArchivoClinico } from '../src/logica/exportarClinica.js';
 
 const hoy = new Date(2026, 11, 22);
@@ -199,11 +200,16 @@ test('excel: datos generales, sangre, diagnosticos y la medicacion que toma ahor
   const r = { nombre: 'Mateo', apellidos: 'Quispe', casa: 'Angelitos' };
   const ficha = { sangre: 'O+', alergias: ['Penicilina'], otrasAlergias: [], enfermedades: [{ nombre: 'Epilepsia', estado: 'Activa' }, { nombre: 'Varicela', estado: 'Resuelta' }] };
   const medicamentos = [{ nombre: 'Clonazepam', dosis: '1/4', frecuencia: 'Noche', desde: '2026-12-16' }, { nombre: 'Fenobarbital', desde: '2025-01-01', hasta: '2026-01-01' }];
-  const filas = filasFicha(r, ficha, medicamentos, hoy);
+  const registros = { ...registrosDesdeDocs({}), medicamentos };
+  const partes = seccionesFicha({ r, ficha, registros, citas: [], hoy });
+  const filas = filasFicha(r, ficha, partes, hoy);
   const escrito = JSON.stringify(filas);
   for (const t of ['Quispe', 'O+', 'Penicilina', 'Epilepsia', 'Varicela', 'Clonazepam']) assert.ok(escrito.includes(t), t);
   assert.ok(!escrito.includes('Fenobarbital'));
-  assert.ok(filas.every(f => f.length === 0 || f.length === 4));
+  assert.ok(filas.every(f => f.length === 0 || f.length === 5));
+  // solo lo elegido; las alergias van siempre
+  const pocas = JSON.stringify(filasFicha(r, ficha, partes.filter(p => p.titulo === 'Enfermedades'), hoy));
+  assert.ok(pocas.includes('Epilepsia') && pocas.includes('Penicilina') && !pocas.includes('Clonazepam'));
   const deLista = nombre => columnasNinos.find(c => c.titulo === nombre).cell({ r, ficha, medicamentos }).value;
   assert.equal(deLista('Actuales'), 'Epilepsia');
   assert.equal(deLista('Medicamento, dosis y cada cuánto'), 'Clonazepam: 1/4 · Noche');

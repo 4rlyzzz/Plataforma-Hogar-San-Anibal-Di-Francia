@@ -36,7 +36,7 @@ DBS = {
     # historial clinico: la ficha medica de cada residente (solo administradores)
     'ficha':      os.getenv('COUCHDB_DB_CLINICA', 'casa_clinica'),
     # y sus registros, en la misma base
-    **dict.fromkeys(('visita', 'signos', 'medicamento', 'episodio', 'cita', 'hoja', 'referencia', 'cambio_clinico'), os.getenv('COUCHDB_DB_CLINICA', 'casa_clinica')),
+    **dict.fromkeys(('visita', 'signos', 'medicamento', 'episodio', 'cita', 'hoja', 'referencia', 'cambio_clinico', 'deposicion'), os.getenv('COUCHDB_DB_CLINICA', 'casa_clinica')),
 }
 TIPOS_VALIDOS = set(DBS)
 # cada base una vez (dos tipos pueden vivir en la misma)

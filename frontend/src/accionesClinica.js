@@ -8,6 +8,7 @@ import { clasesAtencion, clasesEpisodio, clasesHoja, conInternado, estadosCita, 
 import { formatoNombre } from './logica/comunes.js';
 import { apellidosPropios, casasSugeridas, ordenResidentes, residenteDesdeDoc } from './logica/roperia.js';
 import { descargarFicha, descargarNinos } from './logica/exportarClinica.js';
+import { seccionesFicha } from './logica/partesFicha.js';
 
 // residenteId: null vuelve a la lista
 export function verFicha(residenteId) {
@@ -31,17 +32,26 @@ export async function cargarRegistros(residenteId = estado.clinica.residenteId) 
   refrescar();
 }
 
-async function descargar(crear) {
+export async function descargar(crear, formato = 'Excel') {
   try {
     await crear();
-    mostrarToast('Excel descargado');
+    mostrarToast(`${formato} descargado`);
   } catch (err) {
-    console.error('No se pudo crear el Excel:', err);
+    console.error('No se pudo crear el archivo:', err);
     mostrarToast('No se pudo descargar: vuelve a intentarlo');
   }
 }
 
-export const descargarExcelFicha = r => descargar(() => descargarFicha(r, fichaDe(r.id), estado.clinica.registros.medicamentos));
+// las partes que tiene para descargar
+export const partesDe = (r, limite) => seccionesFicha({ r, ficha: fichaDe(r.id), registros: estado.clinica.registros, citas: estado.citas, ...limite });
+
+// elegidas: titulos de las partes
+export const descargarHistorialDe = (r, formato, elegidas) => descargar(async () => {
+  const partes = partesDe(r, formato === 'PDF' && { maxEpisodios: 20 }).filter(p => elegidas.includes(p.titulo));
+  if (formato === 'Excel') return descargarFicha(r, fichaDe(r.id), partes);
+  const { descargarPdfFicha } = await import('./logica/pdfClinico.js');
+  return descargarPdfFicha({ r, ficha: fichaDe(r.id), partes });
+}, formato);
 
 // ninos: los que se ven con los filtros
 export const descargarExcelNinos = ninos => descargar(async () => {
