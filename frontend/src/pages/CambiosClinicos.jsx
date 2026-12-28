@@ -5,7 +5,7 @@ import { irA } from '../acciones.js';
 import { verFicha } from '../accionesClinica.js';
 import { getCambiosClinicosAPI } from '../servicios/api.js';
 import { fechaCorta, fechaHora, filtrarCambios, partirCambio } from '../logica/clinica.js';
-import { nombreCorto } from '../logica/roperia.js';
+import { nombreCompleto } from '../logica/roperia.js';
 import { tamanosTabla } from '../logica/paginas.js';
 import { Encabezado, Paginacion, usePaginacion } from '../components/Comunes.jsx';
 
@@ -40,7 +40,7 @@ export function CambiosClinicos() {
     return () => { sigue = false; };
   }, [intento]);
 
-  const nombres = new Map(estado.residentes.map(r => [r.id, nombreCorto(r.nombre, r.apellidos)]));
+  const nombres = new Map(estado.residentes.map(r => [r.id, nombreCompleto(r)]));
   // llegan con los mas nuevos primero
   const filtrados = filtrarCambios(cambios ?? [], { accion, texto: estado.busqueda }, nombres);
   const lista = antiguos ? filtrados.toReversed() : filtrados;

@@ -266,3 +266,42 @@ class CargarNinosTests(PruebaAPI):
         for texto in ('Mateo Quispe Mamani\n', 'A:\nMateo Quispe\n', 'A:\nMateo Quispe Mamani\nMateo Quispe Mamani\n', ''):
             with self.subTest(texto), self.assertRaises(CommandError):
                 correr('cargar_ninos', self.archivo(texto))
+
+
+class NombresCompletosTests(PruebaAPI):
+    def setUp(self):
+        super().setUp()
+        nino = lambda n, a, c: self.couch.poner('residente', {'_id': f'residente:{c}:{n}', 'nombre': n, 'apellidos': a, 'casa': c})
+        nino('Mateo Alejandro', 'Quispe Mamani', 'Angelitos')
+        nino('Lucía', 'Torres Díaz', 'Angelitos')
+        nino('Luis', 'Paz Soto', 'Franciscos')
+        nino('Luis', 'Paz Rojas', 'Josefinos')
+        mov = lambda para: self.couch.poner('movimiento', {'categoria': 'Salud', 'movimiento': 'Salida', 'cantidad': 1, 'para': para})
+        self.m1 = mov(['Mateo Quispe', 'Lucía Torres'])
+        self.m2 = mov(['Mateo (Angelitos)', 'Luis Paz (Josefinos)'])
+        self.m3 = mov(['Mateo Alejandro Quispe Mamani'])
+        self.m4 = mov(['Luchita', 'Pepe'])
+        self.m5 = self.couch.poner('movimiento', {'categoria': 'Salud', 'movimiento': 'Ingreso', 'cantidad': 1})
+
+    def para(self, m):
+        return self.couch.leer('movimiento', m['_id'])['para']
+
+    def test_sin_si_no_cambia_nada(self):
+        texto = correr('nombres_completos')
+        self.assertIn('Mateo Quispe -> Mateo Alejandro Quispe Mamani  (1)', texto)
+        self.assertIn('SIN NIÑO EN TALLAS: Luchita  (1)', texto)
+        self.assertIn('2 movimientos por cambiar', texto)
+        self.assertEqual(self.para(self.m1), ['Mateo Quispe', 'Lucía Torres'])
+
+    def test_pasa_a_nombre_completo(self):
+        correr('nombres_completos', '--igual', 'luchita=Lucia Torres Diaz', '--si')
+        self.assertEqual(self.para(self.m1), ['Mateo Alejandro Quispe Mamani', 'Lucía Torres Díaz'])
+        self.assertEqual(self.para(self.m2), ['Mateo Alejandro Quispe Mamani', 'Luis Paz Rojas'])
+        self.assertEqual(self.para(self.m3), ['Mateo Alejandro Quispe Mamani'])
+        self.assertEqual(self.para(self.m4), ['Lucía Torres Díaz', 'Pepe'])
+        self.assertNotIn('para', self.couch.leer('movimiento', self.m5['_id']))
+        self.assertIn('0 movimientos por cambiar', correr('nombres_completos', '--igual', 'luchita=Lucia Torres Diaz'))
+
+    def test_igual_con_un_nino_que_no_existe(self):
+        with self.assertRaises(CommandError):
+            correr('nombres_completos', '--igual', 'Pepe=Pepe Grillo')

@@ -412,8 +412,13 @@ class RoperiaPorNinoTests(PruebaAPI):
         for malo in ({'polo': -1}, {'polo': 100}, {'polo': '2'}, {'polo': 1.5}, {'polo': True}, [1]):
             self.assertEqual(self.editar(self.mateo, tiene=malo).status_code, 400, malo)
 
-    def test_se_elige_por_su_nombre_corto(self):
-        # "Mateo Quispe" y "Bruno Quispe": primer nombre y primer apellido
+    def test_se_elige_por_su_nombre_completo(self):
+        completos = [categorias.nombre_completo(d['nombre'], d['apellidos']) for d in (self.couch.leer('residente', self.mateo), self.couch.leer('residente', self.bruno))]
+        r = self.mover('salida', cantidad=2, destino='ninos', para=completos)
+        self.assertEqual(r.status_code, 201, r.data)
+        self.assertEqual((self.tiene(self.mateo)['polo'], self.tiene(self.bruno)['polo']), (1, 1))
+
+    def test_tambien_por_su_nombre_corto_de_antes(self):
         r = self.mover('salida', cantidad=2, destino='ninos', para=['Mateo Quispe', 'Bruno Quispe'])
         self.assertEqual(r.status_code, 201, r.data)
         self.assertEqual((self.tiene(self.mateo)['polo'], self.tiene(self.bruno)['polo']), (1, 1))
@@ -462,5 +467,9 @@ class NombreCortoTests(SimpleTestCase):
             {'_id': 'b', 'nombre': 'Mateo José', 'apellidos': 'Quispe Díaz', 'casa': 'Franciscos'},
             {'_id': 'c', 'nombre': 'Lucía', 'apellidos': 'Torres', 'casa': 'Angelitos'},
         ]
-        self.assertEqual(categorias.etiquetas_ninos(residentes),
+        self.assertEqual(categorias.etiquetas_ninos(residentes, completo=False),
                          {'a': 'Mateo Quispe (Angelitos)', 'b': 'Mateo Quispe (Franciscos)', 'c': 'Lucía Torres'})
+        self.assertEqual(categorias.etiquetas_ninos(residentes),
+                         {'a': 'Mateo Quispe Rojas', 'b': 'Mateo José Quispe Díaz', 'c': 'Lucía Torres'})
+        residentes.append({'_id': 'd', 'nombre': 'Mateo', 'apellidos': 'Quispe Rojas', 'casa': 'Josefinos'})
+        self.assertEqual(categorias.etiquetas_ninos(residentes)['d'], 'Mateo Quispe Rojas (Josefinos)')

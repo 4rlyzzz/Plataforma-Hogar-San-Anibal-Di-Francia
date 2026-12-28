@@ -524,6 +524,9 @@ class Command(BaseCommand):
         for datos, movs in MERCH:
             eventos += self._crear({'categoria': 'Merchandising', **datos}, movs, merch=True)
 
+        residentes, _ = get_documents_by_type('residente')
+        cortas, completas = categorias.etiquetas_ninos(residentes, completo=False), categorias.etiquetas_ninos(residentes)
+        self.completos = {cortas[i]: completas[i] for i in completas}
         for orden, (dias, producto_id, nombre, categoria, tipo, datos) in enumerate(sorted(eventos, key=lambda e: -e[0])):
             self._movimiento(dias, orden, producto_id, nombre, categoria, tipo, datos)
 
@@ -691,7 +694,7 @@ class Command(BaseCommand):
                 if d.get('comprobante'):
                     peticion.update(comprobante_tipo=d['comprobante'][0], comprobante_numero=d['comprobante'][1])
             elif d.get('para'):
-                peticion['para'] = d['para']
+                peticion['para'] = [self.completos.get(n, n) for n in d['para']]
         # el backend cree que "ahora" es ese dia: asi la fecha, el lote y la revision del vencimiento cuadran
         momento = self._momento(dias, orden)
         with mock.patch.object(movimientos, '_ahora', return_value=momento.astimezone(movimientos.timezone.utc)), \

@@ -12,7 +12,7 @@ import {
   categorias, abrirPersona, guardarMinimo, miUsuario, cambiarMiUsuario, opcionesArea, guardarArea, listaMezclada, tipoDeItem,
   presentacionesDe, llevaPara, llevaVence, opcionesPara, opcionesGrupo, opcionesLugar, guardarResidente, quitarResidente, seguirRegistro, productosAMedias, nombreAMedias, descartarAMedias,
 } from '../acciones.js';
-import { prendas, casasSugeridas, nombrePrenda, unidadPrenda, unidadesPrenda, vieneEnPares, tallaNormal, tiposDePrenda, tiposPolo, tiposPantalon, tiposCalzado, nombreCorto } from '../logica/roperia.js';
+import { prendas, casasSugeridas, nombrePrenda, unidadPrenda, unidadesPrenda, vieneEnPares, tallaNormal, tiposDePrenda, tiposPolo, tiposPantalon, tiposCalzado, nombreCompleto } from '../logica/roperia.js';
 import { esMerch, soles, totalVenta, montoIgv, nombreMedio, nombreComprobante, textoTipo, puedeVence, precioSugerido, mayuscula } from '../logica/merch.js';
 import { CamposIngresoMerch, CamposSalidaMerch, CamposProductoMerch, CampoVenceMerch } from './Merch.jsx';
 import {
@@ -408,7 +408,7 @@ export function ModalResidente({ modal }) {
       <form className="modal" id="form-residente" ref={f.formulario} noValidate onSubmit={e => f.enviar(e, v => (clinico ? agregarNino : guardarResidente)(modal, v))}>
         {clinico
           ? <Cabecera codigo={<IconoClinica />} color="verde" titulo="Agregar niño" subtitulo="Después se abre su ficha para llenarla" />
-          : <Cabecera codigo={<IconoRoperia />} color="rosa" titulo={r ? nombreCorto(r.nombre, r.apellidos) : 'Agregar a Tallas'} subtitulo={r ? `${r.casa} · cambiar tallas` : 'Su grupo y sus tallas'} />}
+          : <Cabecera codigo={<IconoRoperia />} color="rosa" titulo={r ? nombreCompleto(r) : 'Agregar a Tallas'} subtitulo={r ? `${r.casa} · cambiar tallas` : 'Su grupo y sus tallas'} />}
         <div className="modal-cuerpo">
           {/* completos: en la app se ve el primer nombre y el primer apellido (Juan Quispe) */}
           <div className="dos-columnas">

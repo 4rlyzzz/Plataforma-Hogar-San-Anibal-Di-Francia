@@ -4,7 +4,7 @@ import { useEstado } from '../estado.js';
 import { cambiar, cargarDatosDesdeDB, irA } from '../acciones.js';
 import { abrirClinico, useAlDia, verFicha } from '../accionesClinica.js';
 import { citaPasada, citasPendientes, diasSemana, fechaCorta, isoDe, masProxima, nombresMes, semanasDelMes, textoHora } from '../logica/clinica.js';
-import { nombreCorto } from '../logica/roperia.js';
+import { nombreCompleto } from '../logica/roperia.js';
 import { Encabezado } from '../components/Comunes.jsx';
 import { Clase } from '../components/Clinica.jsx';
 
@@ -21,7 +21,7 @@ function Cita({ c, r, conFecha }) {
     <div className={`agenda-cita ${c.estado}`}>
       <span className="agenda-hora">{conFecha && <b>{fechaCorta(c.fecha)}</b>}{textoHora(c.hora) || 'Sin hora'}</span>
       <div>
-        <button type="button" className="link" data-accion="ver-expediente" onClick={() => { irA('Historial clínico'); verFicha(c.residenteId); }}>{r ? nombreCorto(r.nombre, r.apellidos) : 'Niño retirado'}</button>
+        <button type="button" className="link" data-accion="ver-expediente" onClick={() => { irA('Historial clínico'); verFicha(c.residenteId); }}>{r ? nombreCompleto(r) : 'Niño retirado'}</button>
         <span className="clases-de"><Clase clase={c.clase} />{c.motivo}</span>
         <small>{[c.doctor, c.especialidad, r?.casa].filter(Boolean).join(' · ')}</small>
         {c.porque && <small>Motivo de cancelación: {c.porque}</small>}

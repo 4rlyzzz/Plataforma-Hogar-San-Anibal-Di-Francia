@@ -91,7 +91,7 @@ function Lista({ estado }) {
             <button key={r.id} type="button" className="clinica-fila fila-boton" data-accion="ver-ficha" onClick={() => verFicha(r.id)}>
               <span className="clinica-nino">
                 <Avatar r={r} />
-                <span><b title={nombreCompleto(r)}>{nombreCorto(r.nombre, r.apellidos)}</b><small>{[r.casa, textoEdad(ficha?.nacimiento), grupo === 'documentos' && `renovar ${grupos.documentos.find(x => x.r === r)?.detalle}`].filter(Boolean).join(' · ')}</small></span>
+                <span><b>{nombreCompleto(r)}</b><small>{[r.casa, textoEdad(ficha?.nacimiento), grupo === 'documentos' && `renovar ${grupos.documentos.find(x => x.r === r)?.detalle}`].filter(Boolean).join(' · ')}</small></span>
               </span>
               <span className="clinica-alergias"><Alergias ficha={ficha} /></span>
               <span className="clinica-diagnosticos">{queTiene(ficha)}</span>
@@ -130,7 +130,7 @@ function Barra({ r, ficha }) {
     <div className="expediente-barra">
       <Volver />
       <Avatar r={r} />
-      <div className="expediente-nombre"><h1><span className="en-ancho">{nombreCompleto(r)}</span><span className="en-celular">{nombreCorto(r.nombre, r.apellidos)}</span></h1><small>{[r.casa, textoEdad(ficha?.nacimiento)].filter(Boolean).join(' · ')}</small></div>
+      <div className="expediente-nombre"><h1>{nombreCompleto(r)}</h1><small>{[r.casa, textoEdad(ficha?.nacimiento)].filter(Boolean).join(' · ')}</small></div>
       <span className={`expediente-alergias ${{ tiene: 'rojo', ninguna: 'verde', falta: 'naranja' }[cual]}`}>
         {cual === 'tiene' ? <><b>ALERGIAS</b> {todasLasAlergias(ficha).join(' · ')}</> : cual === 'ninguna' ? 'Sin alergias conocidas' : 'Alergias sin registrar'}
       </span>

@@ -157,13 +157,15 @@ test('se muestra el primer nombre y el primer apellido', () => {
   assert.equal(nombreCorto('Juan Pablo', ''), 'Juan Pablo');
 });
 
-test('en "para quién" va el grupo solo si hay dos con el mismo nombre corto', () => {
+test('en "para quién" va el nombre completo, y el grupo solo si hay dos que se llaman igual', () => {
   const residentes = [
     { _id: 'a', nombre: 'Gabriel', apellidos: 'Quispe Rojas', casa: 'Angelitos' },
-    { _id: 'b', nombre: 'Gabriel José', apellidos: 'Quispe Díaz', casa: 'Franciscos' },
-    { _id: 'c', nombre: 'Lucas', apellidos: 'Flores', casa: 'Angelitos' },
+    { _id: 'b', nombre: 'Gabriel', apellidos: 'Quispe Rojas', casa: 'Franciscos' },
+    { _id: 'c', nombre: 'Gabriel José', apellidos: 'Quispe Díaz', casa: 'Franciscos' },
+    { _id: 'd', nombre: 'Lucas', apellidos: 'Flores', casa: 'Angelitos' },
   ].map(residenteDesdeDoc);
-  assert.deepEqual([...etiquetasNinos(residentes).values()], ['Gabriel Quispe (Angelitos)', 'Gabriel Quispe (Franciscos)', 'Lucas Flores']);
+  assert.deepEqual([...etiquetasNinos(residentes).values()],
+    ['Gabriel Quispe Rojas (Angelitos)', 'Gabriel Quispe Rojas (Franciscos)', 'Gabriel José Quispe Díaz', 'Lucas Flores']);
 });
 
 test('lista de niños agrupada por casa', () => {
@@ -176,14 +178,14 @@ test('lista de niños agrupada por casa', () => {
   ]);
 });
 
-test('lista de niños por casa con los de Tallas: se ve su nombre corto', () => {
+test('lista de niños por casa con los de Tallas: se ve su nombre completo', () => {
   const residentes = [
     { _id: 'm', nombre: 'Mateo Alejandro', apellidos: 'Quispe Mamani', casa: 'Franciscos' },
     { _id: 'd', nombre: 'Diego', apellidos: 'Huamán', casa: 'Angelitos' },
   ].map(residenteDesdeDoc);
-  assert.deepEqual(opcionesPorCasa(['Mateo Quispe', 'Diego Huamán', 'Rosa (de fuera)', 'Pepe'], residentes), [
+  assert.deepEqual(opcionesPorCasa(['Mateo Alejandro Quispe Mamani', 'Diego Huamán', 'Rosa (de fuera)', 'Pepe'], residentes), [
     [null, 'Angelitos'], ['Diego Huamán', 'Diego Huamán'],
-    [null, 'Franciscos'], ['Mateo Quispe', 'Mateo Quispe'],
+    [null, 'Franciscos'], ['Mateo Alejandro Quispe Mamani', 'Mateo Alejandro Quispe Mamani'],
     [null, 'de fuera'], ['Rosa (de fuera)', 'Rosa'],
     [null, 'Otros'], ['Pepe', 'Pepe'],
   ]);

@@ -397,12 +397,14 @@ def _sumar_a_ninos(producto, movimiento):
         return {'tiene': {**tiene, prenda: int(tiene.get(prenda) or 0) + cada_uno}}
 
     etiquetas = categorias.etiquetas_ninos(residentes)
+    cortas = categorias.etiquetas_ninos(residentes, completo=False)
     cambiados = []
     for nombre in para:
-        # como se elige en la app: "Mateo Quispe", o "Mateo Quispe (Franciscos)" si hay dos;
-        # tambien como se elegia antes de los apellidos: "Mateo (Franciscos)" o "Mateo" si no hay dos
+        # como se elige en la app: "Mateo Alejandro Quispe Mamani", o con "(Franciscos)" si hay dos;
+        # tambien como se elegia antes: "Mateo Quispe", "Mateo (Franciscos)" o "Mateo" si no hay dos
         clave = slug(nombre)
         suyos = [r for r in residentes if slug(etiquetas[r['_id']]) == clave] \
+            or [r for r in residentes if slug(cortas[r['_id']]) == clave] \
             or [r for r in residentes if slug(f"{r.get('nombre')} ({r.get('casa')})") == clave] \
             or [r for r in residentes if slug(r.get('nombre')) == clave]
         if len(suyos) != 1:
