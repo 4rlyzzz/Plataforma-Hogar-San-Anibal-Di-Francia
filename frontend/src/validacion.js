@@ -2,6 +2,8 @@
 // no usa el DOM, asi se puede reusar en React o en el backend
 // cada regla devuelve { ok, valor } o { ok: false, error }
 
+import { formatoNombre, formatoTexto, nombrePersona, sinGritar } from './logica/formato.js';
+
 // ---------- limpieza ----------
 
 // caracteres invisibles (saltos de linea, tabulaciones, etc.)
@@ -317,7 +319,7 @@ export function opcion(opciones, que = 'una opción') {
 // ---------- los campos de la app ----------
 
 export const reglas = {
-  nombreProducto: texto({ min: 2, max: 60, tipo: 'producto', que: 'el nombre del producto' }),
+  nombreProducto: texto({ min: 2, max: 80, tipo: 'producto', que: 'el nombre del producto' }),
   envaseOtro: texto({ min: 2, max: 20, tipo: 'letras', que: 'el nombre del envase' }),
   contenido: numero({ min: 0, max: 10000, decimales: 2, que: 'cuánto trae cada uno', minimoExcluido: true }),
   nombreDonador: texto({ min: 2, max: 60, tipo: 'nombre', que: 'el nombre del donador' }),
@@ -339,7 +341,7 @@ export const reglas = {
   codigoBarras: entrada => codigoBarras(entrada),
   codigoBarrasOpcional: entrada => codigoBarras(entrada, { opcional: true }),
   dictado,
-  nombreMerch: texto({ min: 2, max: 60, tipo: 'producto', que: 'el nombre' }),
+  nombreMerch: texto({ min: 2, max: 80, tipo: 'producto', que: 'el nombre' }),
   marca: texto({ min: 2, max: 40, tipo: 'producto', que: 'la marca' }),
   presentacionMerch: texto({ min: 2, max: 40, tipo: 'producto', que: 'la presentación' }),
   variante: texto({ max: 30, tipo: 'producto', que: 'la variante', opcional: true }),
@@ -409,9 +411,28 @@ export const reglas = {
   marcaOpcional: texto({ max: 40, tipo: 'producto', que: 'la marca', opcional: true }),
 };
 
+// como queda guardado lo que se escribe en cada campo (logica/formato.js)
+const formatos = [
+  [formatoNombre, ['nombreProducto', 'nombreMerch', 'marca', 'marcaOpcional', 'color', 'lugar', 'taller', 'medicamento', 'hospital', 'lugarAtencion']],
+  [formatoTexto, ['actividadOtra', 'motivoBaja', 'nota', 'notaObligatoria', 'observaciones', 'area', 'material', 'diseno', 'descripcion', 'prendaOtra', 'notaTalla', 'alergias', 'diagnosticos', 'especialidad', 'motivo', 'porque', 'notaDeposicion', 'motivoOpcional', 'especialidadPedida', 'testigo', 'acompanante', 'dosis', 'frecuencia', 'detalle', 'enfermedad', 'desde', 'textoClinico']],
+  [sinGritar, ['presentacionMerch', 'variante', 'detallePrenda', 'tipoPrenda']],
+  [nombrePersona, ['nino', 'nombreCuenta', 'doctor', 'doctorOpcional', 'nombreResidente', 'apellidosResidente']],
+];
+for (const [formato, campos] of formatos) {
+  for (const campo of campos) {
+    const revisar = reglas[campo];
+    reglas[campo] = entrada => {
+      const r = revisar(entrada);
+      if (!r.ok) return r;
+      // se revisa otra vez: con los espacios puede quedar mas largo
+      return revisar(Array.isArray(r.valor) ? r.valor.map(formato).join('\n') : formato(r.valor));
+    };
+  }
+}
+
 // maxlength de los inputs
 export const largos = {
-  nombreProducto: 60,
+  nombreProducto: 80,
   envaseOtro: 20,
   numero: 10,
   nombreDonador: 60,
