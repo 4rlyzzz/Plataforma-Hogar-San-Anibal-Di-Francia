@@ -12,7 +12,7 @@ class LoginTests(PruebaAPI):
         self.assertEqual(r.status_code, 200)
         self.assertIn('access', r.data)
         self.assertIn('refresh', r.data)
-        self.assertEqual(r.data['usuario'], {'id': 'usuario:admin', 'nombre': 'Dirección', 'usuario': 'admin', 'rol': 'Administrador', 'area': ''})
+        self.assertEqual(r.data['usuario'], {'id': 'usuario:admin', 'nombre': 'Dirección', 'usuario': 'admin', 'rol': 'Administrador', 'area': 'Dirección'})
 
     def test_login_no_distingue_mayusculas_en_el_usuario(self):
         r = self.entrar('ADMIN', CLAVE)

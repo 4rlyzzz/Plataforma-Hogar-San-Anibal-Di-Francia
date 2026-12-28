@@ -592,7 +592,7 @@ class Command(BaseCommand):
 
     @staticmethod
     def _cuenta(c):
-        return SimpleNamespace(is_authenticated=True, pk=c['_id'], id=c['_id'], nombre=c.get('nombre') or c.get('usuario'), rol=c.get('rol'))
+        return SimpleNamespace(is_authenticated=True, pk=c['_id'], id=c['_id'], nombre=c.get('nombre') or c.get('usuario'), rol=c.get('rol'), area=c.get('area', ''))
 
     def _equipo(self, areas=None):
         """area -> cuenta (la de la base: con su id, asi la pestaña Usuarios cuenta sus movimientos).
@@ -609,6 +609,7 @@ class Command(BaseCommand):
         residentes, _ = get_documents_by_type('residente')
         ids = {r['nombre']: r['_id'] for r in residentes}
         hoy = self.ahora.date()
+        quien = SimpleNamespace(**{**vars(self.usuario), 'area': 'Dirección'})
         hechas = 0
         for nombre, edad, datos in FICHAS:
             datos = {**datos, 'nacimiento': (hoy - timedelta(days=edad * 365 + 100)).isoformat()}
@@ -616,7 +617,7 @@ class Command(BaseCommand):
                 if campo in datos:
                     numero, dias = datos[campo]
                     datos[campo] = {'numero': numero, 'vence': (hoy + timedelta(days=dias)).isoformat()}
-            if self._post(FichaView, f'/api/clinica/fichas/{ids[nombre]}/', datos, saltar_repetido=True, metodo='put', residente_id=ids[nombre]):
+            if self._post(FichaView, f'/api/clinica/fichas/{ids[nombre]}/', datos, saltar_repetido=True, usuario=quien, metodo='put', residente_id=ids[nombre]):
                 hechas += 1
         self.stdout.write(f'Fichas clínicas: {hechas} nuevas')
 
@@ -630,7 +631,7 @@ class Command(BaseCommand):
             datos = {**datos, **{c: dia(datos[c]) for c in ('fecha', 'salida', 'desde', 'hasta') if c in datos}, 'residente_id': ids[nombre]}
             if 'proxima' in datos:
                 datos['proxima'] = {**datos['proxima'], 'fecha': dia(datos['proxima']['fecha'])}
-            if self._post(RegistrosView, f'/api/clinica/registros/{tipo}/', datos, tipo=tipo):
+            if self._post(RegistrosView, f'/api/clinica/registros/{tipo}/', datos, usuario=quien, tipo=tipo):
                 registros += 1
         self.stdout.write(f'Registros clínicos: {registros} nuevos')
 

@@ -62,6 +62,13 @@ class FichaTests(PruebaAPI):
             # las cuentas siguen siendo solo del administrador: nadie se pone su propia area
             self.assertEqual(self.client.put(f"/api/usuarios/{cuenta['_id']}/", {'area': 'Medicina'}, format='json').status_code, 403)
 
+    def test_el_rol_no_cuenta_solo_el_area(self):
+        for n, (area, ve) in enumerate((('Voluntario', False), ('Secretaría', False), ('', False), ('Desarrollo', True), ('Dirección', True))):
+            cuenta = self.crear_usuario(f'admin{n}', 'Administrador', area=area)
+            self.entrar_como(cuenta)
+            self.assertEqual(self.client.get('/api/clinica/fichas/').status_code, 200 if ve else 403, area)
+            self.assertEqual(self.client.get('/api/usuarios/').status_code, 200, area)
+
     def test_al_cambiar_de_area_pierde_el_acceso(self):
         cuenta = self.crear_usuario('ana', 'Usuario', area='Medicina')
         self.entrar_como(cuenta)

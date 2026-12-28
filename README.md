@@ -223,12 +223,13 @@ Los productos nuevos de Merchandising se crean igual que los demás: **+ → Reg
 
 ## 10. Áreas y accesos
 
-El acceso a lo clínico depende del **área** de la cuenta. Un administrador siempre lo ve.
+El acceso a lo clínico depende solo del **área** de la cuenta: el rol no cuenta. Un administrador de Voluntario, Secretaría u otra área administra el inventario y las cuentas, pero no ve lo clínico.
 
 | Área | Inventario | Clínico | Barra del celular |
 |---|---|---|---|
 | Asistencia social y Dirección | Sí | Sí | Inicio, Niños, Agenda, Más |
 | Medicina | Sí | Sí | Inicio, Movimientos, Alertas, Más |
+| Desarrollo (la cuenta del desarrollador) | Sí | Sí | Inicio, Movimientos, Alertas, Más |
 | Cocina, Limpieza y las demás | Sí | No | Inicio, Movimientos, Alertas, Más |
 
 Las alertas se abren en el inventario del área (Medicina en Salud, Cocina en Alimentos). Si ahí no hay nada pendiente, se muestran todas.
