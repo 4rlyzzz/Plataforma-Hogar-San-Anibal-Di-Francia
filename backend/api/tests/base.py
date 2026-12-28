@@ -177,7 +177,7 @@ class PruebaAPI(TestCase):
         self.addCleanup(espera.stop)
         self.client = APIClient()
 
-        self.admin = self.crear_usuario('admin', 'Administrador', nombre='Dirección', principal=True)
+        self.admin = self.crear_usuario('admin', 'Administrador', nombre='Dirección', principal=True, area='Dirección')
         self.usuario = self.crear_usuario('cocina', 'Usuario', nombre='Cocina')
 
     # ---------- ayudas ----------
