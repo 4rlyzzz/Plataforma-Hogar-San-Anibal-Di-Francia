@@ -335,6 +335,7 @@ button.fila-corta > b { color: #2a74ad; font-weight: 500; }
 .calendario-dias button span { position: absolute; top: 2px; right: 2px; min-width: 16px; padding: 1px 4px; border-radius: 9px; background: #2f7fb5; color: #fff; font-size: 10px; }
 .calendario-dias button:disabled, .calendario-grupos button:disabled { opacity: 0.35; cursor: default; }
 
+.cambio-dia, .cambio-abrir, .clinica-listas { display: none; }
 .cambio-fila { display: grid; grid-template-columns: 170px 2.4fr 1fr 1fr; gap: 14px; align-items: center; padding: 12px 20px; border-bottom: 1px solid #f2f5f4; font-size: 13px; }
 .cambio-fila.fila-titulos { padding-block: 11px; font-size: 11px; }
 .cambio-quien { min-width: 0; overflow-wrap: anywhere; font-weight: 600; }
@@ -403,25 +404,52 @@ button.fila-corta > b { color: #2a74ad; font-weight: 500; }
 }
 
 @media (max-width: 767px) {
-  .clinica-resumen { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  /* titulo y botones en una fila; los avisos en otra, para que la lista empiece arriba */
+  .encabezado:has([data-accion="descargar-ninos"]) { display: flex; flex-flow: row nowrap; align-items: center; justify-content: space-between; gap: 8px; }
+  .encabezado:has([data-accion="descargar-ninos"]) .encabezado-derecha { flex: none; width: auto; margin: 0; }
+  .encabezado:has([data-accion="descargar-ninos"]) h1 { white-space: nowrap; }
+  .encabezado:has(> .encabezado-derecha > .descargar:only-child) { flex-direction: row; align-items: center; justify-content: space-between; }
+  .encabezado .descargar .btn-descargar-texto { display: inline; }
+  .encabezado [data-accion="agregar-nino"] { flex: none; width: auto; min-height: 40px; padding: 0 14px; }
+  /* los avisos y los grupos, en dos listas */
+  .clinica-resumen, .clinica-listas + .tallas-grupos { display: none; }
+  .clinica-listas { display: grid; flex: 1; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; gap: 8px; }
+  .clinica-listas .desplegable.desplegable-filtro { min-height: 40px; padding-inline: 10px; font-size: 13px; }
+  .clinica-nino small { white-space: nowrap; }
   .consulta-detalle { grid-template-columns: minmax(0, 1fr); }
   .consulta-signos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .consulta-recetados li { grid-template-columns: 1fr 1fr; gap: 3px 12px; }
   .consulta-recetados b { grid-column: 1 / -1; }
   /* como en Usuarios: el niño y su aviso arriba; lo que tiene y su cita abajo */
-  .clinica-fila { grid-template-columns: minmax(0, 1fr) auto; gap: 7px 12px; padding: 12px 14px; }
+  .clinica-fila { grid-template-columns: minmax(0, 1fr) auto; gap: 3px 12px; padding: 10px 14px; }
   .clinica-alergias { justify-self: end; align-self: start; }
-  .clinica-diagnosticos { grid-column: 1; font-size: 12px; }
+  .clinica-diagnosticos { grid-column: 1; display: -webkit-box; overflow: hidden; margin-left: 50px; font-size: 12px; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
   .clinica-cita { grid-column: 2; align-self: start; font-size: 12px; text-align: right; }
   .clinica-cita small, .en-ancho { display: none; }
   .en-celular { display: inline; }
   .clinica-fila.fila-titulos, .cambio-fila.fila-titulos, .clinica-fila > span:empty { display: none; }
-  /* arriba quien fue; debajo que hizo y a que niño */
-  .cambio-fila:not(.fila-titulos) { grid-template-columns: minmax(0, 1fr) auto; gap: 8px 10px; padding: 14px 16px; }
-  .cambio-quien { grid-area: 1 / 1; font-size: 15px; }
-  .cambio-fecha { grid-area: 1 / 2; }
-  .cambio-que, .cambio-nino { grid-column: 1 / -1; }
-  .cambio-nino::before { content: 'Niño: '; color: #6b7a75; }
+  /* se ve que se hizo y a que niño; lo demas sale al tocar. La fecha va una vez por dia */
+  .cambio-dia { display: block; padding: 9px 16px; border-bottom: 1px solid #f2f5f4; background: #f7faf9; color: #54635e; font-weight: 700; font-size: 12px; }
+  .cambio-fila:not(.fila-titulos) { position: relative; grid-template-columns: minmax(0, 1fr) auto 10px; gap: 2px 12px; padding: 10px 16px; }
+  .cambio-que { display: contents; }
+  .cambio-que > b { grid-area: 1 / 1; overflow: hidden; font-size: 14px; text-overflow: ellipsis; white-space: nowrap; }
+  .cambio-nino { grid-area: 2 / 1; }
+  .cambio-que .pastilla { grid-area: 1 / 2 / 3; margin: 0; }
+  .cambio-fila:not(.fila-titulos)::after { grid-area: 1 / 3 / 3; width: 7px; height: 7px; margin-top: -4px; border: solid #a3b0ab; border-width: 0 1.8px 1.8px 0; content: ''; transform: rotate(45deg); }
+  .cambio-abrir { position: absolute; z-index: 1; inset: 0; display: block; border: 0; background: none; }
+  .cambio-fila:not(.abierta) .cambio-nino .link { color: #6b7a75; font-weight: 500; }
+  .cambio-fila:not(.abierta) :is(p, small, .cambio-quien, .cambio-fecha) { display: none; }
+  /* abierta */
+  .cambio-fila.abierta { background: #f9fcfb; }
+  .cambio-fila.abierta::after { margin-top: 4px; transform: rotate(225deg); }
+  .abierta .cambio-que > b { white-space: normal; }
+  .abierta .link { position: relative; z-index: 2; }
+  .abierta .cambio-que > small { order: 1; grid-column: 1 / -1; margin: 6px 0 0; }
+  .abierta .cambio-que > small::first-letter { text-transform: uppercase; }
+  .abierta .cambio-que > p { order: 2; grid-column: 1 / -1; margin-top: 3px; font-size: 12.5px; }
+  .abierta .cambio-quien { order: 3; grid-column: 1; margin-top: 6px; color: #54635e; font-weight: 500; font-size: 12.5px; }
+  .abierta .cambio-quien::before { content: 'Por '; }
+  .abierta .cambio-fecha { order: 4; grid-column: 2 / -1; margin-top: 6px; text-align: right; }
   /* la hora y la duracion no entran en media pantalla */
   .dos-columnas > .campo:has(.campo-hora, .cantidad-unidad), .dos-columnas > .campo:has(+ .campo :is(.campo-hora, .cantidad-unidad)) { grid-column: 1 / -1; }
 
@@ -547,3 +575,87 @@ button.hoja-mini:hover { border-color: #1f7355; }
 .consulta-detalle .hojas-elegidas li img { object-fit: cover; }
 .consulta-recetados:empty { display: none; }
 .consulta-recetados + .hojas-elegidas { margin-top: 10px; }
+
+/* ---------- deposiciones ---------- */
+.control-barra { gap: 10px 16px; }
+.control-mes { display: flex; align-items: center; gap: 8px; }
+.control-mes h2 { min-width: 134px; font-size: 15px; text-align: center; }
+.control-situacion { margin-right: auto; color: #6b7a75; font-size: 12px; }
+.control-situacion .link { margin: 0; padding: 0; }
+.control-semanas { display: flex; gap: 4px; }
+.control-semanas button { min-height: 34px; padding: 0 12px; border: 0; border-radius: 10px; background: none; color: #6b7a75; font-weight: 600; font-size: 13px; white-space: nowrap; }
+.control-semanas button:hover { background: #f0f6f3; }
+.control-semanas .activo, .control-semanas .activo:hover { background: #e6f5ee; color: #1f7f5f; }
+.control-tabla { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 13px; }
+.control-tabla th, .control-tabla td { padding: 7px 2px; vertical-align: top; border-top: 1px solid #f0f4f2; text-align: center; }
+.control-tabla thead th { vertical-align: middle; color: #6b7a75; font-weight: 700; font-size: 14px; }
+.control-tabla thead small { display: block; color: #8b9a95; font-weight: 600; font-size: 10px; }
+.control-tabla thead .hoy, .control-tabla thead .hoy small { color: #1f7f5f; }
+.control-tabla tr > :first-child { width: 190px; padding-left: 20px; text-align: left; }
+.control-tabla tr > :last-child { width: 120px; padding-right: 20px; text-align: right; }
+.control-tabla thead th:first-child, .control-tabla thead th:last-child { font-weight: 600; font-size: 11px; }
+.control-tabla th .link { overflow: hidden; max-width: 100%; margin: 0; padding: 0; font-weight: 700; font-size: 13px; text-align: left; text-overflow: ellipsis; }
+.control-tabla th > .en-celular { color: #6b7a75; font-weight: 500; font-size: 11px; }
+.control-marcas { display: flex; justify-content: center; gap: 5px; }
+.control-marcas button { width: 36px; height: 36px; padding: 0; border: 1px solid #e0e7e4; border-radius: 10px; background: #fff; color: #b4c0bb; font-weight: 700; font-size: 14px; }
+.control-marcas button:hover:enabled { border-color: #1f7f5f; }
+.control-marcas button:disabled { opacity: 0.4; cursor: default; }
+.control-marcas .si, .control-leyenda .si { border-color: #a9d9c3; background: #e6f5ee; color: #1f7f5f; }
+.control-marcas .no, .control-leyenda .no { border-color: #efbfc0; background: #fbeaea; color: #b8383d; }
+.control-tabla tbody th, .control-tabla tbody td:last-child { padding-top: 16px; }
+.control-detalle { display: block; max-width: 100%; margin: 4px auto 0; padding: 0 2px; border: 0; background: none; color: #a3b0ab; font-size: 11px; line-height: 1.3; }
+.control-detalle.con { color: #54635e; font-weight: 600; }
+.control-detalle:hover { color: #2f7fb5; }
+.control-leyenda { display: flex; flex-wrap: wrap; gap: 8px 18px; padding: 12px 20px; border-top: 1px solid #f0f4f2; color: #6b7a75; font-size: 12px; }
+.control-leyenda span { display: flex; align-items: center; gap: 6px; }
+.control-leyenda b { display: grid; place-items: center; width: 20px; height: 20px; border: 1px solid #e0e7e4; border-radius: 6px; font-size: 11px; }
+
+.control-dias { display: none; }
+.control-dias button { min-width: 0; min-height: 46px; padding: 4px 0; border: 1px solid #e0e7e4; border-radius: 10px; background: #fff; color: #3d4b46; font-weight: 700; font-size: 14px; }
+.control-dias small { display: block; color: #8b9a95; font-weight: 600; font-size: 10px; }
+.control-dias .hoy, .control-dias .hoy small { color: #1f7f5f; }
+.control-dias button:disabled { opacity: 0.4; cursor: default; }
+.control-dias .activo, .control-dias .activo small { border-color: #1f7f5f; background: #1f7f5f; color: #fff; }
+
+@media (max-width: 767px) {
+  .control-barra { padding-inline: 14px; }
+  .control-semanas { order: 1; justify-content: space-between; width: 100%; }
+  .control-semanas button { flex: 1; padding: 0 4px; }
+  .control-barra .filtros { width: 100%; }
+  .control-barra { column-gap: 8px; }
+  .control-mes { gap: 6px; }
+  .control-mes h2 { min-width: 112px; font-size: 14px; }
+  .control-dias { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; padding: 10px 14px; border-top: 1px solid #f0f4f2; }
+  /* un dia a la vez: el niño a la izquierda y sus botones a la derecha */
+  .control-tabla, .control-tabla tbody { display: block; }
+  .control-tabla thead, .control-tabla td:not(.elegido) { display: none; }
+  .control-tabla tbody tr { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-top: 1px solid #f0f4f2; }
+  .control-tabla tbody th, .control-tabla tbody tr > .elegido { width: auto; padding: 0; border: 0; }
+  .control-tabla tbody tr > :first-child { flex: 1; width: auto; min-width: 0; padding: 0; }
+  .control-tabla tbody td.elegido { flex: none; max-width: 56%; }
+  .control-tabla th .link { font-size: 14px; }
+  .control-tabla th > .en-celular { display: block; margin-top: 2px; font-size: 12px; }
+  .control-marcas { justify-content: flex-end; gap: 8px; }
+  .control-marcas button { width: 52px; height: 42px; font-size: 16px; }
+  .control-detalle { min-height: 26px; margin: 2px 0 0 auto; color: #2f7fb5; font-size: 12px; text-align: right; }
+}
+
+/* ---------- descargar en PDF o Excel ---------- */
+.descargar { position: relative; }
+.descargar-menu { position: absolute; top: calc(100% + 6px); right: 0; z-index: 30; display: grid; gap: 2px; width: 236px; padding: 6px; border: 1px solid #e5eae8; border-radius: 14px; background: #fff; box-shadow: 0 20px 44px -18px rgba(23, 33, 31, 0.4); }
+.descargar-menu button { padding: 9px 12px; border: 0; border-radius: 10px; background: none; color: inherit; font-size: 13px; text-align: left; }
+.descargar-menu button:hover { background: #f0f6f3; }
+.descargar-menu small { display: block; margin-top: 1px; color: #6b7a75; font-size: 12px; }
+
+/* que partes del historial se descargan */
+.partes-titulo { display: flex; justify-content: space-between; }
+.partes-titulo .link { margin: 0; padding: 0; font-size: 12px; letter-spacing: 0; }
+.partes-ficha { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 14px; }
+.partes-ficha .check-campo { min-height: 36px; margin: 0; font-size: 13px !important; }
+.partes-ficha .check-campo input { flex: none; }
+
+/* celular angosto */
+@media (max-width: 400px) {
+  .encabezado:has([data-accion="descargar-ninos"]) .contador { display: none; }
+  .tallas-barra .tallas-grupos button { padding-inline: 4px; font-size: 12px; }
+}

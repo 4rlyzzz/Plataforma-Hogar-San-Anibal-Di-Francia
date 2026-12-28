@@ -699,7 +699,7 @@ function entrar(cuenta) {
 
   estado.seccion = 'Inicio';
   estado.inicioVista = 'clinico';
-  estado.alertasArea = 'Todas';
+  estado.alertasArea = null;
   estado.alertasPrioridad = 'Alta';
   estado.filtro = 'Todos';
   estado.busqueda = '';
@@ -736,6 +736,8 @@ export function esAdmin() {
 // el historial clinico: el administrador y estas areas (igual que en backend/api/authentication.py)
 const areasClinicas = ['direccion', 'asistencia social', 'asistenta social', 'asistente social', 'medicina'];
 export const veClinico = () => esAdmin() || areasClinicas.includes(comparableArea(usuario.area));
+// las areas que siguen a los niños y sus citas; Medicina usa mas el inventario
+export const siguenNinos = () => comparableArea(usuario.area) !== 'medicina' && areasClinicas.includes(comparableArea(usuario.area));
 
 // menu lateral fijo o no (se guarda en el navegador)
 function leerMenuFijo() {

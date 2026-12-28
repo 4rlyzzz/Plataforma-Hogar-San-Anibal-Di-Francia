@@ -3,10 +3,10 @@ import { cerrarModal, irA } from '../acciones.js';
 import { estado } from '../estado.js';
 import { colorCategoria } from '../logica/comunes.js';
 import { Fondo } from './Formulario.jsx';
-import { enBarra, seccionesVisibles } from './secciones.js';
+import { enBarra, seccionesVisibles, textoDe } from './secciones.js';
 
 export function MenuMas() {
-  const lista = seccionesVisibles().filter(s => !enBarra.includes(s.nombre));
+  const lista = seccionesVisibles().filter(s => !enBarra().includes(s.nombre));
   const grupos = [...new Set(lista.map(s => s.grupo))];
   return (
     <Fondo panel>
@@ -29,7 +29,7 @@ export function MenuMas() {
                     onClick={() => { cerrarModal(); irA(s.nombre); }}
                   >
                     <span className={`aviso-icono ${colorCategoria(s.nombre)}`}><s.Icono /></span>
-                    {s.nombre}
+                    {textoDe(s)}
                   </button>
                 ))}
               </div>

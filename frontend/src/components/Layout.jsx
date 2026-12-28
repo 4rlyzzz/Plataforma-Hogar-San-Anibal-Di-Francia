@@ -5,10 +5,10 @@ import { usuario } from '../data/datos.js';
 import { largos } from '../validacion.js';
 import { IconoBuscar, IconoCampana, IconoFijar, IconoMas, IconoMicrofono } from '../assets/iconos.jsx';
 import { irA, buscar, fijarMenu, agregar, empezarDictado, abrirModal, cerrarModal, veClinico } from '../acciones.js';
-import { calcularAlertas } from '../logica/alertas.js';
+import { areaDeAlertas, calcularAlertas } from '../logica/alertas.js';
 import logo from '../assets/logo.png';
 import { Ventana } from './Ventana.jsx';
-import { enBarra, seccionesVisibles } from './secciones.js';
+import { enBarra, seccionesVisibles, textoDe } from './secciones.js';
 import { Inicio } from '../pages/Inicio.jsx';
 import { Inventario } from '../pages/Inventario.jsx';
 import { Historial } from '../pages/Historial.jsx';
@@ -21,6 +21,7 @@ import { Alertas } from '../pages/Alertas.jsx';
 import { Perfil } from '../pages/Perfil.jsx';
 import { Clinica } from '../pages/Clinica.jsx';
 import { Agenda } from '../pages/Agenda.jsx';
+import { Deposiciones } from '../pages/Deposiciones.jsx';
 import { CambiosClinicos } from '../pages/CambiosClinicos.jsx';
 
 const paginas = {
@@ -34,6 +35,7 @@ const paginas = {
   Merchandising: () => <Merchandising />,
   'Historial clínico': () => <Clinica />,
   'Agenda médica': () => <Agenda />,
+  Deposiciones: () => <Deposiciones />,
   'Cambios clínicos': () => <CambiosClinicos />,
   Historial: () => <Historial />,
   Donadores: () => <Donadores />,
@@ -44,10 +46,10 @@ const paginas = {
 };
 
 // en estas paginas no hay lista que buscar
-const sinBuscador = ['Inicio', 'Alertas', 'Mi perfil', 'Agenda médica'];
+const sinBuscador = ['Inicio', 'Alertas', 'Mi perfil', 'Agenda médica', 'Deposiciones'];
 // aqui no se registran movimientos; en Alertas y Mi perfil tampoco hay nada que agregar
-const sinVoz = ['Donadores', 'Proveedores', 'Compradores', 'Usuarios', 'Alertas', 'Mi perfil', 'Historial clínico', 'Agenda médica', 'Cambios clínicos'];
-const sinAgregar = ['Alertas', 'Mi perfil', 'Historial clínico', 'Agenda médica', 'Cambios clínicos'];
+const sinVoz = ['Donadores', 'Proveedores', 'Compradores', 'Usuarios', 'Alertas', 'Mi perfil', 'Historial clínico', 'Agenda médica', 'Deposiciones', 'Cambios clínicos'];
+const sinAgregar = ['Alertas', 'Mi perfil', 'Historial clínico', 'Agenda médica', 'Deposiciones', 'Cambios clínicos'];
 
 // texto: lo que se esta buscando (para mostrar la x)
 // el input no lo maneja React: buscar() limpia el texto y se comeria el espacio que se esta escribiendo
@@ -97,7 +99,7 @@ function Menu({ seccion }) {
       className={s.nombre === seccion ? 'activo' : ''}
       data-accion="seccion"
       data-seccion={s.nombre}
-      title={s.nombre}
+      title={textoDe(s)}
       onClick={e => {
         // con el mouse suelta el foco para que el menu se cierre (con teclado se queda donde estaba)
         if (e.detail > 0) e.currentTarget.blur();
@@ -105,7 +107,7 @@ function Menu({ seccion }) {
       }}
     >
       <s.Icono />
-      <span>{s.nombre}</span>
+      <span>{textoDe(s)}</span>
     </button>,
   ]);
 }
@@ -121,19 +123,20 @@ function MenuMovil({ seccion, urgentes, masAbierto }) {
   };
   return (
     <>
-      {enBarra.map(nombre => {
-        const { Icono } = visibles.find(s => s.nombre === nombre);
+      {enBarra().map(nombre => {
+        const s = visibles.find(x => x.nombre === nombre);
+        const { Icono } = s;
         return (
           <button key={nombre} className={nombre === seccion && !masAbierto ? 'activo' : ''} data-accion="seccion" data-seccion={nombre} aria-current={nombre === seccion ? 'page' : undefined} onClick={() => ir(nombre)}>
             <span className="menu-movil-icono">
               <Icono />
               {nombre === 'Alertas' && urgentes > 0 && <span className="campana-numero">{textoUrgentes(urgentes)}</span>}
             </span>
-            <span>{nombre}</span>
+            <span>{s.corto ?? textoDe(s)}</span>
           </button>
         );
       })}
-      <button className={masAbierto || !enBarra.includes(seccion) ? 'activo' : ''} data-accion="mas-secciones" aria-haspopup="dialog" aria-expanded={masAbierto} onClick={() => (masAbierto ? cerrarModal() : abrirModal({ tipo: 'mas' }))}>
+      <button className={masAbierto || !enBarra().includes(seccion) ? 'activo' : ''} data-accion="mas-secciones" aria-haspopup="dialog" aria-expanded={masAbierto} onClick={() => (masAbierto ? cerrarModal() : abrirModal({ tipo: 'mas' }))}>
         <span className="menu-movil-icono"><IconoMas /></span>
         <span>Más</span>
       </button>
@@ -151,8 +154,10 @@ export function Layout() {
   // en la pestaña de los niños no se registran productos
   const inicioClinico = seccion === 'Inicio' && veClinico() && estado.inicioVista === 'clinico';
   const masAbierto = estado.modal?.tipo === 'mas';
-  // numero de la campanita: alertas urgentes
-  const urgentes = calcularAlertas(estado).filter(a => a.prioridad === 'Alta').length;
+  // numero de la campanita: alertas urgentes de su area
+  const alertas = calcularAlertas(estado);
+  const suya = areaDeAlertas(usuario.area, alertas);
+  const urgentes = alertas.filter(a => a.prioridad === 'Alta' && (suya === 'Todas' || a.categoria === suya)).length;
 
   // el css usa la seccion actual y si el menu esta fijo
   useEffect(() => {

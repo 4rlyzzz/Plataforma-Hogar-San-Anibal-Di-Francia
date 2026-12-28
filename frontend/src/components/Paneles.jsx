@@ -170,7 +170,7 @@ export function PanelProducto({ modal }) {
 
           <div className="mov-pasos-titulo">
             <b>Últimos movimientos</b>
-            {movimientos.length > 0 && <button className="link" data-accion="historial-producto" onClick={() => historialProducto(item, categoria)}>Ver todo en historial</button>}
+            {movimientos.length > 0 && <button className="link" data-accion="historial-producto" onClick={() => historialProducto(item, categoria)}>Ver todos sus movimientos</button>}
           </div>
           <ul className="mov-pasos">
             {movimientos.slice(0, ultimos).map(p => (
@@ -320,7 +320,7 @@ export function PanelMovimiento({ modal }) {
 
           <div className="mov-pasos-titulo">
             <b>Pasos de este producto</b>
-            <button className="link" data-accion="filtrar-producto" onClick={() => filtrarProducto(fila)}>Ver en historial</button>
+            <button className="link" data-accion="filtrar-producto" onClick={() => filtrarProducto(fila)}>Ver sus movimientos</button>
           </div>
           <ul className="mov-pasos">
             {pasos.map(p => (
@@ -406,7 +406,7 @@ export function PanelDonador({ modal }) {
 
         {donaciones.length > 0 && (
           <div className="panel-donador-pie">
-            <button className="link" data-accion="historial-donador" onClick={() => historialDonador(d)}>Ver sus donaciones en el historial →</button>
+            <button className="link" data-accion="historial-donador" onClick={() => historialDonador(d)}>Ver sus donaciones →</button>
           </div>
         )}
       </aside>
@@ -485,7 +485,7 @@ export function PanelPersona({ modal }) {
 
         {movimientos.length > 0 && (
           <div className="panel-donador-pie">
-            <button className="link" data-accion="historial-persona" onClick={() => historialPersona(tipo, d)}>Ver en el historial →</button>
+            <button className="link" data-accion="historial-persona" onClick={() => historialPersona(tipo, d)}>Ver sus movimientos →</button>
           </div>
         )}
       </aside>

@@ -306,7 +306,7 @@ function MovimientosRecientes({ estado }) {
   return (
     <div className="panel">
       <TituloSeccion codigo="HI" color="gris" titulo="Movimientos recientes" detalle="">
-        <button className="link" data-accion="seccion" data-seccion="Historial" onClick={() => irA('Historial')}>Ver historial →</button>
+        <button className="link" data-accion="seccion" data-seccion="Historial" onClick={() => irA('Historial')}>Ver movimientos →</button>
       </TituloSeccion>
 
       <ul className="linea-tiempo">

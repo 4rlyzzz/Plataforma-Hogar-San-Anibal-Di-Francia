@@ -24,6 +24,9 @@ $DbPorTipo = @{
     episodio    = "casa_clinica"
     cita        = "casa_clinica"
     cambio_clinico = "casa_clinica"
+    hoja        = "casa_clinica"
+    referencia  = "casa_clinica"
+    deposicion  = "casa_clinica"
 }
 $Bases = @("casa_usuarios", "casa_inventario", "casa_donadores", "casa_movimientos", "casa_proveedores", "casa_compradores", "casa_residentes", "casa_clinica")
 

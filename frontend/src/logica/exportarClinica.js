@@ -1,22 +1,18 @@
 // Excel del historial clínico: la ficha de un niño o la lista de todos
-import { estadoAlergias, fechaCorta, isoDe, textoEdad, textoReceta } from './clinica.js';
+import { fechaCorta, isoDe, textoEdad, textoReceta } from './clinica.js';
+import { alergiasDe } from './partesFicha.js';
 import { nombreCompleto } from './roperia.js';
-import { negrita, paraArchivo, texto } from './exportar.js';
+import { negrita, paraArchivo, texto, verde } from './exportar.js';
 
 const fecha = iso => (iso ? { value: new Date(iso + 'T00:00:00'), type: Date, format: 'dd/mm/yyyy', align: 'left' } : { value: null });
 const hoja = 'Historial clínico';
 const activos = medicamentos => medicamentos.filter(m => !m.hasta).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
-// sin preguntar no es lo mismo que no tener
-const alergiasDe = (ficha, lista) => {
-  if (lista?.length) return lista.join(', ');
-  return { tiene: 'Ninguna anotada', ninguna: 'Ninguna conocida', falta: 'Sin registrar' }[estadoAlergias(ficha)];
-};
 const documento = d => [d?.numero, d?.vence && `vence ${fechaCorta(d.vence)}`].filter(Boolean).join(' · ');
 
 export const nombreArchivoClinico = (r, hoy = new Date()) => `${r ? paraArchivo(nombreCompleto(r)) : 'historial-clinico'}_${isoDe(hoy)}.xlsx`;
 
 // para imprimir: todo el ancho en una hoja, numero de pagina y los titulos se repiten en cada hoja
-const alImprimir = repetir => ({
+export const alImprimir = repetir => ({
   files: {
     transform: {
       'xl/worksheets/sheet{id}.xml': {
@@ -33,58 +29,43 @@ const alImprimir = repetir => ({
 });
 
 // ---------- un niño ----------
-const ancho = 4;
-const verde = { fontWeight: 'bold', textColor: '#ffffff', backgroundColor: '#1f7f5f' };
+const ancho = 5;
 const gris = '#6b7a75';
 const enLinea = celda => ({ ...celda, wrap: true, alignVertical: 'top', bottomBorderStyle: 'thin', bottomBorderColor: '#d5ddd9' });
 const completar = celdas => [...celdas, ...Array(ancho - celdas.length).fill(null)];
 const deLado = (celda, desde = 0) => completar([...Array(desde).fill(null), { ...celda, columnSpan: ancho - desde }]);
-const titulo = t => deLado({ value: t, ...verde });
+const deSeccion = { fontWeight: 'bold', fontSize: 12, textColor: verde.backgroundColor };
+const titulo = t => deLado({ value: t, ...deSeccion });
 const dato = (nombre, celda) => [enLinea(negrita(nombre)), ...deLado(enLinea({ align: 'left', ...celda }), 1).slice(1)];
-const cabecera = nombres => nombres.map(n => ({ ...negrita(n), backgroundColor: '#e6f5ee', wrap: true, alignVertical: 'top' }));
+const cabecera = nombres => nombres.map(n => ({ value: n, ...verde, wrap: true, alignVertical: 'top' }));
 const fila = celdas => celdas.map(c => enLinea(typeof c === 'string' ? texto(c) : c));
 
-export function filasFicha(r, ficha, medicamentos, hoy = new Date()) {
-  const toma = activos(medicamentos);
-  const enfermedades = ficha?.enfermedades ?? [];
-  const nada = t => deLado({ value: t, textColor: gris });
+// partes: de seccionesFicha, las que se eligieron
+export function filasFicha(r, ficha, partes, hoy = new Date()) {
   return [
     deLado({ ...texto(nombreCompleto(r)), fontWeight: 'bold', fontSize: 16 }),
     deLado({ value: `Historial clínico al ${fechaCorta(isoDe(hoy))}`, textColor: gris }),
     [],
-    titulo('Datos generales'),
-    dato('Grupo', texto(r.casa)),
-    dato('Nacimiento', fecha(ficha?.nacimiento)),
-    dato('Edad', texto(textoEdad(ficha?.nacimiento, hoy) || '')),
-    dato('Sexo', texto(ficha?.sexo || '')),
-    dato('DNI', texto(ficha?.dni || '')),
-    dato('Tipo de sangre', texto(ficha?.sangre || 'Sin registrar')),
-    dato('Certificado de discapacidad', texto(documento(ficha?.certificado))),
-    dato('Carnet CONADIS', texto(documento(ficha?.conadis))),
-    [],
     titulo('Alergias'),
     dato('A medicamentos', texto(alergiasDe(ficha, ficha?.alergias))),
     dato('Otras alergias', texto(alergiasDe(ficha, ficha?.otrasAlergias))),
-    [],
-    titulo('Diagnósticos'),
-    ...(enfermedades.length
-      ? [cabecera(['Diagnóstico', 'Tipo', 'Estado', 'Doctor/a']), ...enfermedades.map(e => fila([e.nombre, e.tipo || 'Por confirmar', e.estado || '', [e.doctor, e.especialidad].filter(Boolean).join(' · ')]))]
-      : [nada('Sin registrar')]),
-    [],
-    titulo('Medicación que recibe'),
-    ...(toma.length
-      ? [cabecera(['Medicamento', 'Dosis', 'Cada cuánto', 'Desde']), ...toma.map(m => fila([m.nombre, m.dosis || '', m.frecuencia || '', fecha(m.desde)]))]
-      : [nada('Sin medicamentos activos')]),
+    ...partes.flatMap(p => [
+      [],
+      titulo(p.titulo),
+      ...(p.columnas && p.filas.length ? [completar(cabecera(p.columnas))] : []),
+      ...p.filas.map(f => (p.columnas ? completar(fila(f.map(x => String(x ?? '')))) : dato(f[0], texto(f[1])))),
+      ...(p.filas.length ? [] : [deLado({ value: p.nada, textColor: gris })]),
+    ]),
   ];
 }
 
-export async function descargarFicha(r, ficha, medicamentos) {
+export async function descargarFicha(r, ficha, partes) {
   const { default: writeExcelFile } = await import('write-excel-file/browser');
-  await writeExcelFile(filasFicha(r, ficha, medicamentos), { columns: [30, 24, 24, 28].map(width => ({ width })), sheet: hoja, orientation: 'portrait' }, { features: [alImprimir()] }).toFile(nombreArchivoClinico(r));
+  await writeExcelFile(filasFicha(r, ficha, partes), { columns: [30, 24, 26, 24, 28].map(width => ({ width })), sheet: hoja, orientation: 'portrait' }, { features: [alImprimir()] }).toFile(nombreArchivoClinico(r));
 }
 
 // ---------- todos: una fila por niño ----------
-// 'grupo' es la franja verde donde empieza
+// 'grupo' es el nombre que va encima de sus columnas
 export const columnasNinos = [
   { grupo: 'Niño', titulo: 'Nombre', width: 30, cell: x => texto(nombreCompleto(x.r)) },
   { grupo: 'Datos generales', titulo: 'Grupo', width: 11, cell: x => texto(x.r.casa) },
@@ -102,12 +83,12 @@ export const columnasNinos = [
   { titulo: 'Carnet CONADIS', width: 17, cell: x => texto(documento(x.ficha?.conadis)) },
 ].map(c => ({ ...c, cell: x => enLinea(c.cell(x)) }));
 
-// la franja verde de cada grupo llega hasta donde empieza el siguiente
+// el nombre de cada grupo llega hasta donde empieza el siguiente
 function franja() {
   const inicios = columnasNinos.flatMap((c, i) => (c.grupo ? [i] : []));
   return inicios.flatMap((desde, n) => {
     const largo = (inicios[n + 1] ?? columnasNinos.length) - desde;
-    return [{ value: columnasNinos[desde].grupo, ...verde, columnSpan: largo }, ...Array(largo - 1).fill(null)];
+    return [{ value: columnasNinos[desde].grupo, ...deSeccion, columnSpan: largo }, ...Array(largo - 1).fill(null)];
   });
 }
 

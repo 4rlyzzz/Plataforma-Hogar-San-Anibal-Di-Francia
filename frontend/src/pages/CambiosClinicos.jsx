@@ -1,5 +1,5 @@
 // Cambios clínicos: quién agregó, cambió o borró algo del historial clínico
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { useEstado } from '../estado.js';
 import { irA } from '../acciones.js';
 import { verFicha } from '../accionesClinica.js';
@@ -32,6 +32,8 @@ export function CambiosClinicos() {
   const [accion, setAccion] = useState('Todos');
   const [antiguos, setAntiguos] = useState(false);
   const [intento, setIntento] = useState(0);
+  // en el celular el detalle se abre al tocar
+  const [abierto, setAbierto] = useState(null);
   useEffect(() => {
     let sigue = true;
     getCambiosClinicosAPI().then(c => sigue && setCambios(c), () => sigue && setFallo(true));
@@ -51,7 +53,7 @@ export function CambiosClinicos() {
       <Encabezado titulo="Cambios clínicos" contador={cambios.length} />
       <div className="tabla">
         <div className="tabla-header barra-tabla tallas-barra">
-          <span className="barra-tabla-resumen"><b>{lista.length}</b> de {cambios.length}</span>
+          <span className="barra-tabla-resumen en-ancho"><b>{lista.length}</b> de {cambios.length}</span>
           <div className="filtros tallas-grupos" role="group" aria-label="Acción">
             {acciones.map(([a, texto]) => <button key={a} type="button" className={a === accion ? 'activo' : ''} aria-pressed={a === accion} onClick={() => setAccion(a)}>{texto}</button>)}
           </div>
@@ -60,14 +62,21 @@ export function CambiosClinicos() {
           <span><button type="button" className="titulo-orden activo" data-accion="ordenar-cambios" title="Cambiar el orden" onClick={() => setAntiguos(!antiguos)}>FECHA {antiguos ? '↑' : '↓'}</button></span>
           <span>ACCIÓN</span><span>NIÑO</span><span>RESPONSABLE</span>
         </div>
-        {pagina.visibles.map(c => (
-          <div key={c._id} className="cambio-fila">
-            <span className="cambio-fecha">{fechaHora(c.fecha)}</span>
+        {pagina.visibles.map((c, i) => {
+          const [dia, hora] = fechaHora(c.fecha).split(', ');
+          // en el celular la fecha sale una vez por dia
+          const otroDia = !i || fechaHora(pagina.visibles[i - 1].fecha).split(', ')[0] !== dia;
+          return <Fragment key={c._id}>
+          {otroDia && <h2 className="cambio-dia">{dia}</h2>}
+          <div className={`cambio-fila ${c._id === abierto ? 'abierta' : ''}`}>
+            <button type="button" className="cambio-abrir" data-accion="abrir-cambio" aria-expanded={c._id === abierto} aria-label={`Detalle: ${partirCambio(c.que).titulo}`} onClick={() => setAbierto(c._id === abierto ? null : c._id)} />
+            <span className="cambio-fecha"><span className="en-ancho">{dia}, </span>{hora}</span>
             <QueCambio c={c} />
             <span className="cambio-nino">{nombres.has(c.residente_id) ? <button type="button" className="link" data-accion="ver-expediente" onClick={() => { irA('Historial clínico'); verFicha(c.residente_id); }}>{nombres.get(c.residente_id)}</button> : 'Niño retirado'}</span>
             <span className="cambio-quien">{c.quien || 'Sin nombre'}</span>
           </div>
-        ))}
+          </Fragment>;
+        })}
         {!lista.length && <div className="vacio">{cambios.length ? 'Sin resultados' : 'No hay cambios registrados'}</div>}
         <Paginacion control={pagina.control} nombre="cambios" />
       </div>

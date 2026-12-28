@@ -52,7 +52,7 @@ document.addEventListener('focusin', e => {
 });
 
 // errores que no se esperaban: se avisa y la app sigue funcionando
-window.addEventListener('error', () => mostrarToast('Ocurrió un error inesperado. Revisa el historial antes de volver a intentarlo.'));
+window.addEventListener('error', () => mostrarToast('Ocurrió un error inesperado. Revisa los movimientos antes de volver a intentarlo.'));
 window.addEventListener('unhandledrejection', e => {
   console.error(e.reason);
   mostrarToast('Ocurrió un error inesperado. Vuelve a intentarlo.');

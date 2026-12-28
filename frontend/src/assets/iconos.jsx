@@ -44,6 +44,11 @@ export const IconoAgenda = () => (
   <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><rect x="4" y="5.5" width="16" height="15" rx="2.5" stroke="currentColor" strokeWidth="1.6"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4M8.5 14h2M13.5 14h2M8.5 17h2" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"/></svg>
 );
 
+// una tabla con marcas
+export const IconoControl = () => (
+  <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><rect x="4" y="4" width="16" height="16" rx="2.5" stroke="currentColor" strokeWidth="1.6"/><path d="M4 9.5h16M9.5 9.5V20M12.500 14.500l1.700 1.700 3-3.200" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"/></svg>
+);
+
 // un dibujo por signo vital
 const trazosSigno = {
   talla: 'M9 3h6v18H9zM9 7h3M9 11h3M9 15h3',
